@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ganz Schön Clever 單人版</title>
+<style>
+:root{--y:#f2c230;--b:#2b8fd6;--g:#4cae4f;--o:#f08a24;--p:#8a5cc8;--bg:#17151f;--pn:#231f2e;--tx:#ece8f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 "Noto Sans TC",system-ui,sans-serif;padding:10px;max-width:780px;margin:auto}
+h1{font-size:20px;margin:4px 0}.bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0}
+.msg{background:var(--pn);border-left:4px solid var(--y);padding:8px 10px;margin:8px 0;min-height:38px}
+button{font:inherit;background:#3a3350;color:var(--tx);border:1px solid #5a5078;border-radius:6px;padding:5px 10px;cursor:pointer}button:disabled{opacity:.35;cursor:default}
+.rounds{display:flex;gap:6px;margin:4px 0}.rd{flex:1;text-align:center;border:1px solid #5a5078;border-radius:6px;padding:2px;background:var(--pn);font-weight:700}.rd small{display:block;font-size:11px;font-weight:400;opacity:.85}.rd.cur{border-color:#fff;background:var(--y);color:#111;box-shadow:0 0 8px var(--y)}.rd.cur small{opacity:1}
+.fld{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;border:2px solid #fff5;font-weight:700;color:#111;font-size:15px}
+.acts{display:flex;flex-direction:column;gap:3px;margin:6px 0}.act{display:flex;align-items:center;gap:5px;font-size:12px}.act b{width:92px;font-weight:600}
+.ci{width:17px;height:17px;border-radius:50%;border:1px solid #fff5;background:#fff1;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-style:normal}.ci.c{border:2px solid #fff;background:#fff3}.ci.x{border:2px solid #fff6;opacity:.45}.ci.x::after{content:'✕'}
+.dice{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.d{width:58px;height:58px;border-radius:10px;font-size:26px;font-weight:700;color:#111;border:3px solid transparent;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0}
+.d small{font-size:10px;font-weight:400}.d.sel{border-color:#fff;transform:translateY(-4px)}.d.ok{box-shadow:0 0 0 2px #fff8}.d.off{opacity:.3}.d.gray{filter:grayscale(1);opacity:.4}.d.pl{outline:2px dashed #ccc;outline-offset:2px}
+.platdir{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px;margin-top:6px}
+.areas{display:flex;gap:8px;flex-wrap:wrap}.box{background:var(--pn);border-radius:10px;padding:6px;border:2px solid}
+.grid{display:grid;gap:3px}.cell{position:relative;min-width:30px;height:34px;border-radius:5px;border:1px solid #fff3;background:#0003;color:var(--tx);display:flex;align-items:center;justify-content:center;font-weight:700;padding:0;flex-direction:column;line-height:1.05}
+.cell i{font-style:normal;font-size:9px;font-weight:400;opacity:.9}.cell.m{background:#fff3;text-decoration:line-through;opacity:.7}.cell.hl{outline:3px solid #fff;background:#fff4;animation:p 1s infinite alternate;cursor:pointer;opacity:1;text-decoration:none}
+@keyframes p{to{background:#fff8}}@media(prefers-reduced-motion:reduce){.cell.hl{animation:none}}
+.row{display:flex;gap:3px;margin-top:8px}.row .cell{flex:1;min-width:0}.lab{font-size:11px;opacity:.8;margin:2px 0}.lab.done{opacity:1;color:var(--y);font-weight:700}
+.sc{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;background:var(--pn);padding:8px;border-radius:8px}.sc b{font-size:18px}
+.nbox{height:112px;overflow-y:auto;margin:6px 0;background:#0002;border-radius:6px;padding:2px 4px}.nbox .nt:first-child{margin-top:2px}.msg{min-height:64px}.nt{padding:6px 10px;margin:6px 0;border-radius:6px;font-size:13px;border-left:4px solid}.nt.now{background:#4a2a12;border-color:var(--o)}.nt.store{background:#173a22;border-color:var(--g)}.nt.info{background:#2a2838;border-color:#8a86a0}.nt.round{background:#2a2250;border-color:var(--p)}.msg.urg{border-color:#ff5a5a;background:#4a1a22}
+details{margin-top:12px;font-size:13px;opacity:.9}
+.cell.m{opacity:1;color:#111;font-weight:800;text-decoration:none;box-shadow:0 0 6px #fff6}.cell.m.ay{background:var(--y)}.cell.m.ag{background:var(--g)}.cell.m.ao{background:var(--o)}.cell.m.ab{background:var(--b);color:#fff}.cell.m.ap{background:var(--p);color:#fff}.cell.m.pre{background:#fff3;color:var(--tx);box-shadow:none;opacity:.7;text-decoration:none}
+/* 精簡排版：讓整個遊戲盡量一頁看完 */
+body{padding:6px}h1{display:none}.rounds{gap:4px;margin:2px 0}.rd{padding:0;font-size:13px}.rd small{font-size:10px}
+.bar{gap:4px 10px;margin:4px 0}.fld{width:22px;height:22px;font-size:13px}
+.acts{flex-direction:row;gap:6px;margin:4px 0}.act{flex:1;gap:3px;font-size:11px;min-width:0}.act b{width:auto;white-space:nowrap}.ci{width:12px;height:12px;font-size:9px}
+.nbox{height:60px;margin:4px 0}.nbox .lab{font-size:11px;line-height:1.3;margin:0;padding:2px 4px}.nt{padding:3px 8px;margin:3px 0;font-size:12px}
+.msg{min-height:40px;padding:6px 10px;margin:4px 0;font-size:13px}
+.dice{flex-wrap:nowrap;gap:5px;margin:4px 0}.d{flex:1;min-width:0;width:auto;height:50px;font-size:22px}.d small{font-size:9px}.platdir{margin-top:2px;font-size:11px}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:6px}.box{padding:4px 5px;min-width:0}
+.areas .grid{grid-template-columns:repeat(4,minmax(0,1fr)) 30px!important;gap:2px}.areas .cell{height:29px;min-width:0;font-size:14px}.areas .lab{font-size:10px;margin:1px 0}.areas .box>.lab:first-child{grid-column:1/-1}
+.row{margin-top:5px;gap:2px}.row .cell{height:32px;font-size:13px}.box[style*="margin-top"]{margin-top:5px!important}.box .lab{font-size:10px}
+.sc{margin:6px 0;padding:6px;gap:4px 10px;font-size:12px}.sc b{font-size:16px}
+.d.q{opacity:1}.d.rolling{animation:rl .4s linear infinite}@keyframes rl{to{transform:rotate(360deg)}}
+.rollbtn{background:var(--y);color:#111;font-weight:700;border-color:#fff;padding:7px 18px;font-size:15px}
+.rr-on{background:#ff9f1c;color:#111;font-weight:700;border:2px solid #fff;box-shadow:0 0 10px #ff9f1c;animation:pl 1s infinite alternate}@keyframes pl{to{box-shadow:0 0 2px #ff9f1c}}
+@media(prefers-reduced-motion:reduce){.d.rolling,.rr-on{animation:none}}
+.msg .nt{margin:4px 0 0}
+.sn{margin-left:4px;font-size:12px;color:#fff}
+.bn{font-weight:800}.bn.cy{color:var(--y)}.bn.cb{color:var(--b)}.bn.cg{color:var(--g)}.bn.co{color:var(--o)}.bn.cp{color:#a77ee0}
+.bn.bd{background:#fff;color:#111;border-radius:4px;padding:0 3px;box-shadow:0 0 6px #fffa}
+.cell.m .bn{color:inherit}.cell.m .bn.bd{color:#111}
+.bsc{line-height:1.7}.bsc span{display:inline-block;margin-right:3px;padding:0 2px;border-radius:3px}.bsc span.cur{background:var(--b);color:#fff;font-weight:800}
+.ov{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:50;padding:10px}
+.mdl{background:var(--pn);border:2px solid var(--g);border-radius:12px;padding:12px;width:100%;max-width:380px;max-height:92vh;overflow:auto;font-size:13px}.mdl h3{margin:0 0 4px;font-size:17px}.mdl ul{margin:6px 0;padding-left:18px}.mdl li{margin:3px 0}
+.an{display:flex;align-items:center;gap:6px;margin:5px 0}.al{width:22px}.ab{flex:1;height:9px;background:#fff2;border-radius:5px;overflow:hidden}.ab i{display:block;height:100%}.an b{width:30px;text-align:right}.an small{width:92px;font-size:10px;opacity:.85}
+</style></head><body>
+<h1>Ganz Schön Clever・單人版</h1>
+<div id="app"></div>
+<details><summary>規則摘要與實作說明</summary>
+<p>單人 6 回合；每回合先主動、再被動。<b>主動</b>：最多擲 3 次；每次選 1 顆可用骰子標記，點數比它小的骰子被丟到銀盤，其餘未選的骰子重擲。若某次擲出的骰子全都無法使用，則不標記，但仍消耗一次擲骰（骰子不上銀盤，可選擇先花「重擲」動作）。第 3 次結束後，所有剩餘骰子放上銀盤。<b>被動</b>：擲 6 顆，最低的 3 顆放銀盤（同點時越靠近銀盤的先放，畫面左側＝靠近銀盤），從中選 1 顆；若銀盤 3 顆都不能用，才可改用主動回合計分表上的 1 顆骰子（不可主動放棄銀盤骰子）。被動時不能使用重擲，但選完銀盤骰後可以使用額外骰。</p>
+<p><b>動作</b>：重擲與額外骰各 7 格，解鎖時圈起下一格、使用時劃掉最前面的圈；7 格都圈過後不再解鎖。額外骰只能在回合的正規選骰結束後使用（主動、被動回合皆可），可選 6 顆中任一顆（含剛選的），同一回合每顆限一次；最後一回合結束後仍可使用額外骰，剩餘重擲作廢。</p>
+<p><b>回合獎勵</b>：R1 重擲、R2 額外骰、R3 重擲、R4 二選一（獎勵圖示是黑色，代表顏色可自選）：✕（黃／藍／綠區任選一區填一格，綠區固定為下一格）或 6（橘／紫區任選一區填入 6）。</p>
+<p><b>計分</b>：黃整欄 10/14/16/20；藍標記數 1,2,4,7,11,16,22,29,37,46,56；綠為三角數；橘紫為已填數字總和（橘含倍率）；🦊 每隻＝五區最低分。</p>
+<p>實作註記：被動特殊情況使用「主動計分表上的骰子」時，該骰以當時的點數計；若用於藍區和，另一顆藍／白骰取本次被動擲出的當前點數。被動擲骰的同點判定以畫面上骰子的排列位置為準（每次擲出位置隨機，模擬實體骰子落點），因此不會偏袒特定顏色。</p></details>
+<script>
+const CK=['y','b','g','o','p','w'],NM={y:'黃',b:'藍',g:'綠',o:'橘',p:'紫',w:'白'},CL={y:'#f2c230',b:'#2b8fd6',g:'#4cae4f',o:'#f08a24',p:'#8a5cc8',w:'#f4f4f4'};
+const YV=[[3,6,5,0],[2,1,0,5],[1,0,2,4],[0,3,4,6]],YR=['bX','o4','gX','fx'],YC=[10,14,16,20];
+const BV=[[null,2,3,4],[5,6,7,8],[9,10,11,12]],BR=['o5','yX','fx'],BC=['rr','gX','p6','ex'],BT=[0,1,2,4,7,11,16,22,29,37,46,56];
+const GT=[1,2,3,4,5,1,2,3,4,5,6],GB={3:'ex',5:'bX',6:'fx',8:'p6',9:'rr'},OM=[1,1,1,2,1,1,2,1,2,1,3],OB={2:'rr',4:'yX',5:'ex',7:'fx',9:'p6'},PB={2:'rr',3:'bX',4:'ex',5:'yX',6:'fx',7:'rr',8:'gX',9:'o6',10:'ex'};
+const BL={bX:'藍✕',yX:'黃✕',gX:'綠✕',o4:'橘4',o5:'橘5',o6:'橘6',p6:'紫6',fx:'🦊',rr:'↻',ex:'+1'};
+const LV=[[281,'你太聰明了！'],[260,'你是愛因斯坦嗎？'],[240,'真是天才！'],[220,'令人印象深刻！'],[200,'向你脫帽致敬！'],[180,'很棒的成績！'],[160,'相當不錯。'],[140,'不壞…還能更好。'],[0,'再加把勁！']];
+var S,rng=Math.random;const R=()=>1+Math.floor(rng()*6);
+const avail=k=>S[k].u-S[k].x;
+function init(){S={round:0,rr:{u:0,x:0},ex:{u:0,x:0},fox:0,y:YV.map(r=>r.map(v=>v==0)),yf:{},yp:0,b:[],bf:{},g:0,gv:[],o:[],p:[],
+ dice:[],sheet:[],fields:[],q:[],mode:'',ph:'',kind:'',roll:0,sel:null,used:{},msg:'',log:[],next:null,px:null};startRound(1)}
+const note=(t,x)=>S.log.push({t,x});
+const add=k=>{const n=k=='rr'?'↻ 重擲':'+1 額外骰';if(S[k].u>=7)note('info',n+' 已滿 7 格，此獎勵作廢');else S[k].u++};
+/* ---- 標記與獎勵 ---- */
+function mY(r,c){S.y[r][c]=true;if(!S.yf['r'+r]&&S.y[r].every(x=>x)){S.yf['r'+r]=1;S.q.push(YR[r])}
+ if(!S.yf['c'+c]&&S.y.every(x=>x[c])){S.yf['c'+c]=1;S.yp+=YC[c]}
+ if(!S.yf.d&&[0,1,2,3].every(i=>S.y[i][i])){S.yf.d=1;S.q.push('ex')}}
+function mB(v){S.b[v]=true;BV.forEach((row,r)=>{if(!S.bf['r'+r]&&row.every(x=>x==null||S.b[x])){S.bf['r'+r]=1;S.q.push(BR[r])}});
+ for(let c=0;c<4;c++)if(!S.bf['c'+c]&&BV.every(row=>row[c]==null||S.b[row[c]])){S.bf['c'+c]=1;S.q.push(BC[c])}}
+function mG(v){if(S.g>=11)return;let i=S.g++;S.gv[i]=v||0;GB[i]&&S.q.push(GB[i])}
+function mO(v){let i=S.o.length;if(i>=11)return;S.o.push(v*OM[i]);OB[i]&&S.q.push(OB[i])}
+function mP(v){let i=S.p.length;if(i>=11)return;S.p.push(v);PB[i]&&S.q.push(PB[i])}
+const hlX=a=>{const s=new Set;if(a=='y')YV.forEach((r,i)=>r.forEach((x,k)=>!S.y[i][k]&&s.add('y'+i+k)));else for(let v=2;v<=12;v++)!S.b[v]&&s.add('b'+v);return s};
+const canArea=a=>a=='y'||a=='b'?hlX(a).size>0:a=='g'?S.g<11:a=='o'?S.o.length<11:S.p.length<11;
+function settle(){while(S.q.length){const b=S.q.shift();
+ if(b=='fx'){S.fox++;note('info','🦊 狐狸 +1：終局才計分，不用操作')}else if(b=='rr')add('rr');else if(b=='ex')add('ex');
+ else if(b=='gX'){if(S.g<11){mG();note('now','綠✕：已自動標記綠區下一格（必須馬上使用，已自動完成）')}else note('info','綠區已滿，綠✕ 作廢')}
+ else if(b[0]=='o'||b[0]=='p'){const a=b[0];if((a=='o'?S.o:S.p).length<11){a=='o'?mO(+b[1]):mP(+b[1]);note('now',NM[a]+b[1]+'：已自動填入'+NM[a]+'區下一格（必須馬上使用，已自動完成）')}else note('info',NM[a]+'區已滿，獎勵作廢')}
+ else{if(!hlX(b[0]).size){note('info',NM[b[0]]+'區已無空格，'+NM[b[0]]+'✕ 作廢');continue}S.px=b[0];S.mode='x';S.msg='在發亮的'+NM[b[0]]+'色格子選一格標記 ✕';return render()}}
+ const n=S.next;S.next=null;n?n():render()}
+/* ---- 可用格子 ---- */
+function legal(d){const L=[],c=d.c,v=d.v,ok=a=>c==a||c=='w';
+ if(ok('y'))YV.forEach((r,i)=>r.forEach((x,k)=>{if(x==v&&!S.y[i][k])L.push('y'+i+k)}));
+ if(c=='b'||c=='w'){const o=S.dice.find(e=>e.c==(c=='b'?'w':'b')),s=v+o.v;if(s>=2&&s<=12&&!S.b[s])L.push('b'+s)}
+ if(ok('g')&&S.g<11&&v>=GT[S.g])L.push('g');
+ if(ok('o')&&S.o.length<11)L.push('o');
+ if(ok('p')&&S.p.length<11){const l=S.p[S.p.length-1];if(l==null||l==6||v>l)L.push('p')}
+ return L}
+const anyFreeLegal=()=>S.dice.some(d=>d.s=='f'&&legal(d).length);
+const platterUsable=()=>S.dice.some(d=>d.s=='p'&&legal(d).length);
+const sheetUsable=()=>S.sheet.some(d=>legal(d).length);
+function selectable(d){
+ if(S.ph=='ext')return !d.sheet&&!S.used[d.c]&&avail('ex')>0;
+ if(d.sheet)return S.kind=='p'&&S.ph=='pick'&&!platterUsable();
+ return S.kind=='a'?d.s=='f':d.s=='p'}
+function promptMsg(){
+ if(S.ph=='ext')return '額外骰：點任一顆骰子（每顆每回合限一次），或結束回合。';
+ if(S.kind=='a'){const h='';
+  return anyFreeLegal()?h+'請選一顆骰子。':h+'這次擲出的骰子都無法使用。可花一個「重擲」動作，或放棄本次擲骰（仍算一次）。'}
+ if(platterUsable())return '從銀盤（虛線框）的 3 顆骰子中選 1 顆（同點時越靠左越先上銀盤）。';
+ return sheetUsable()?'銀盤上的骰子都無法使用 → 特殊情況：可改用主動回合計分表上的 1 顆骰子。':'銀盤與主動計分表上的骰子都無法使用，請略過。'}
+/* ---- 選骰 / 放置 ---- */
+function pick(d){if(!['pick','ext','place'].includes(S.mode)||!d||!selectable(d))return;
+ if(S.sel===d){S.sel=null;S.mode=S.ph;S.msg=promptMsg();return render()}
+ if(!legal(d).length){S.msg='這顆骰子目前沒有可用的格子。';return render()}
+ S.log=[];S.sel=d;S.mode='place';S.msg='點發亮的格子標記（再點骰子取消）'+(d.c=='w'?'。白骰可當任何顏色':'')+(d.c=='b'||d.c=='w'?'。藍區用藍＋白點數和':'')+'。';render()}
+const uiPick=i=>pick(S.dice[i]),uiSheet=i=>pick(S.sheet[i]);
+function uiCell(k){if(!hl().has(k))return;
+ if(S.mode=='place'){const d=S.sel,a=k[0];S.mode='';S.msg='';S.sel=null;
+  if(a=='y')mY(+k[1],+k[2]);else if(a=='b')mB(+k.slice(1));else if(a=='g')mG(d.v);else if(a=='o')mO(d.v);else mP(d.v);
+  S.next=()=>done(d);settle()}
+ else if(S.mode=='x'){const a=k[0];S.mode='';S.msg='';S.px=null;if(a=='y')mY(+k[1],+k[2]);else mB(+k.slice(1));settle()}}
+function hl(){if(S.mode=='place')return new Set(legal(S.sel));if(S.mode=='x')return hlX(S.px);return new Set}
+function done(d){S.sel=null;
+ if(S.ph=='ext'){S.used[d.c]=1;S.ex.x++;return toExtra()}
+ if(d.sheet){S.sheet=S.sheet.filter(e=>e!==d);return toExtra()}
+ d.s='t';
+ if(S.kind=='a'){S.fields.push({c:d.c,v:d.v});S.dice.forEach(e=>{if(e.s=='f'&&e.v<d.v)e.s='p'});
+  if(S.roll<3&&S.dice.some(e=>e.s=='f')){S.roll++;S.ph='pick';S.mode='wait';S.msg='按「擲骰」。';return render()}
+  return finishActive()}
+ toExtra()}
+function rollFree(){S.dice.forEach(d=>{if(d.s=='f')d.v=R()})}
+function finishActive(){S.dice.forEach(e=>{if(e.s=='f')e.s='p'});toExtra()}
+function uiSkip(){if(S.mode!='pick')return;S.log=[];
+ if(S.kind=='a'){if(anyFreeLegal())return;
+  if(S.roll<3){S.roll++;S.mode='wait';S.msg='上一次無可用骰子（仍算一次擲骰）。按「擲骰」。';return render()}
+  return finishActive()}
+ if(platterUsable()||sheetUsable())return;toExtra()}
+function uiReroll(){if(S.kind=='a'&&S.mode=='pick'&&avail('rr')>0){S.log=[];S.rr.x++;S.dice.forEach(d=>d.sp=d.s=='f');spinRoll(()=>{rollFree();S.dice.forEach(d=>d.sp=0);S.ph=S.mode='pick';S.msg='已重擲剩餘的骰子。'+promptMsg();render()})}}
+function toExtra(){S.ph='ext';S.sel=null;
+ if(avail('ex')>0&&S.dice.some(d=>!S.used[d.c]&&legal(d).length)){S.mode='ext';S.msg=promptMsg();render()}else endTurn()}
+function uiEnd(){if(S.mode=='ext'){S.log=[];endTurn()}}
+function endTurn(){S.used={};S.sel=null;S.mode='';if(S.kind=='a')startPassive();else if(S.round>=6){S.mode='over';S.msg='';render()}else roundEnd()}
+function roundEnd(){const sc=score(),r=S.round,nx=['','','+1 額外骰（可儲存）','↻ 重擲（可儲存）','✕（黃/藍/綠任選）或 6（橘/紫任選），二選一，需馬上使用','無回合獎勵','無回合獎勵'][r+1];
+ S.mode='rend';S.sel=null;S.log=[{t:'round',x:`🏁 第 ${r} 回合結束：總分 ${sc.t}；存有重擲 ${avail('rr')}、額外骰 ${avail('ex')}；下回合獎勵：${nx}`}];S.msg='';render()}
+function uiNext(){if(S.mode!='rend')return;S.log=[];S.msg='';startRound(S.round+1)}
+/* ---- 回合 ---- */
+function startRound(r){S.round=r;S.kind='a';S.roll=1;S.fields=[];S.sheet=[];S.used={};S.sel=null;S.ph='pick';S.dice=CK.map(c=>({c,v:0,s:'f'}));if(r==1||r==3)add('rr');if(r==2)add('ex');
+ if(r==4&&(['y','b','g'].some(canArea)||['o','p'].some(canArea))){S.mode='r4';S.msg='第 4 回合獎勵：二選一，區域顏色可自選。';return render()}
+ startActive()}
+function uiR4(t){if(S.mode!='r4')return;const as=t=='X'?['y','b','g']:['o','p'];if(!as.some(canArea))return;
+ S.mode=t=='X'?'r4x':'r4s';S.msg=t=='X'?'✕：選擇要標記的區域（綠區固定標記下一格）。':'填 6：選擇要填入的區域。';render()}
+function uiR4a(a){const as=S.mode=='r4x'?'ybg':S.mode=='r4s'?'op':'';if(!as.includes(a)||!canArea(a))return;
+ S.q.push(as=='ybg'?a+'X':a+'6');S.mode='';S.msg='';S.next=startActive;settle()}
+function uiR4back(){if(S.mode=='r4x'||S.mode=='r4s'){S.mode='r4';S.msg='第 4 回合獎勵：二選一，區域顏色可自選。';render()}}
+function startActive(){S.kind='a';S.roll=1;S.fields=[];S.used={};S.dice=CK.map(c=>({c,v:0,s:'f'}));S.ph='pick';S.mode='wait';S.msg='按「擲骰」。';render()}
+function assignPlatter(ds){[...ds.keys()].sort((i,j)=>ds[i].v-ds[j].v||i-j).slice(0,3).forEach(i=>ds[i].s='p');return ds}
+function startPassive(){S.kind='p';S.sheet=S.fields.map(f=>({c:f.c,v:f.v,sheet:true,s:'t'}));
+ S.dice=CK.map(c=>({c,v:0,s:'a'}));S.ph='pick';S.mode='wait';S.msg='按「擲骰」。';render()}
+function uiRoll(){if(S.mode!='wait')return;S.log=[];
+ if(S.kind=='a'){S.dice.forEach(d=>d.sp=d.s=='f');spinRoll(()=>{rollFree();S.dice.forEach(d=>d.sp=0);S.ph=S.mode='pick';S.msg=promptMsg();render()})}
+ else{S.dice.forEach(d=>d.sp=1);spinRoll(()=>{const ds=CK.map(c=>({c,v:R(),s:'a'}));
+  for(let i=5;i>0;i--){const j=Math.floor(rng()*(i+1));[ds[i],ds[j]]=[ds[j],ds[i]]}
+  S.dice=assignPlatter(ds);S.ph=S.mode='pick';S.msg=promptMsg();render()})}}
+function spinRoll(cb){const st=S;S.mode='spin';render();const ds=[...document.querySelectorAll('.d[data-sp]')];let n=0;
+ const t=setInterval(()=>{if(S!==st){clearInterval(t);return}ds.forEach(e=>{if(e.firstChild)e.firstChild.nodeValue=R()});if(++n>=9){clearInterval(t);cb()}},80)}
+/* ---- 計分 ---- */
+function score(){const y=S.yp,b=BT[S.b.filter(Boolean).length],g=S.g*(S.g+1)/2,o=S.o.reduce((a,c)=>a+c,0),p=S.p.reduce((a,c)=>a+c,0),m=Math.min(y,b,g,o,p),f=S.fox*m;return{y,b,g,o,p,f,m,t:y+b+g+o+p+f}}
+/* ---- 畫面 ---- */
+const bl=c=>['bX','yX','gX','o4','o5','o6','p6'].includes(c)?`<span class="bn c${c[0]}">${BL[c]}</span>`:c=='fx'?`<span class="bn">${BL[c]}</span>`:`<span class="bn bd">${BL[c]}</span>`;
+const sn=v=>`<b class="sn">(${v})</b>`;
+const bsc=()=>{const n=S.b.filter(Boolean).length;return '計分：'+BT.slice(1).map((v,i)=>`<span class="${n==i+1?'cur':''}">${v}</span>`).join('')};
+const cell=(k,t,m,sub,H)=>`<button class="cell a${k[0]}${m?' m'+(m===2?' pre':''):''}${H.has(k)?' hl':''}" ${H.has(k)?`onclick="uiCell('${k}')"`:'disabled'}>${t}${sub?`<i>${sub}</i>`:''}</button>`;
+const diceBtn=(d,i,fn)=>{const ok=['pick','ext','place'].includes(S.mode)&&selectable(d),pl=d.s=='p'&&!d.sheet;
+ const tag=d.sheet?'・主動':S.ph=='ext'&&S.used[d.c]?'・已用':d.s=='t'?'・已取':pl?'・銀盤':'';
+ return `<button class="d${S.sel===d?' sel':''}${(S.mode=='place'&&S.kind=='a'&&S.ph=='pick'&&S.sel&&!S.sel.sheet&&d!==S.sel&&d.s=='f'&&d.v<S.sel.v)?' gray':''}${ok?' ok':((S.mode=='wait'||S.mode=='spin')&&(S.kind=='p'||d.s=='f'))?' q':' off'}${d.sp&&S.mode=='spin'?' rolling':''}${pl?' pl':''}" style="background:${CL[d.c]}" onclick="${fn}(${i})" ${d.sp&&S.mode=='spin'?'data-sp=1':''}>${(d.sp&&S.mode=='spin')||(S.mode=='wait'&&(S.kind=='p'||d.s=='f'))?'?':(d.v||'?')}<small>${NM[d.c]}${tag}</small></button>`};
+const actBar=(k,name)=>`<div class="act"><b>${name} ×${avail(k)}</b>`+[...Array(7)].map((_,i)=>`<i class="ci${i<S[k].x?' x':i<S[k].u?' c':''}"></i>`).join('')+'</div>';
+function analysis(sc,lv){
+ const yn=S.y.flat().filter(Boolean).length-4,bn=S.b.filter(Boolean).length;
+ const A=[['黃','var(--y)',sc.y,yn+'/12 格・'+[0,1,2,3].filter(k=>S.yf['c'+k]).length+' 欄'],['藍','var(--b)',sc.b,bn+'/11 格'],['綠','var(--g)',sc.g,S.g+'/11 格'],['橘','var(--o)',sc.o,S.o.length+'/11 格'],['紫','var(--p)',sc.p,S.p.length+'/11 格']];
+ const mx=Math.max(...A.map(a=>a[2]),sc.f,1),lo=A.reduce((a,b)=>b[2]<a[2]?b:a),hi=A.reduce((a,b)=>b[2]>a[2]?b:a);
+ const row=(n,c,v,t)=>`<div class="an"><span class="al">${n}</span><span class="ab"><i style="width:${Math.max(2,v/mx*100)}%;background:${c}"></i></span><b>${v}</b><small>${t}</small></div>`;
+ const i=LV.indexOf(lv),gap=i>0?LV[i-1][0]-sc.t:0;
+ return `<div class="ov"><div class="mdl"><h3>🏁 遊戲結束：${sc.t} 分</h3><div>${lv[1]}${gap>0?`（再 ${gap} 分升到下一級）`:''}</div>
+ <div class="ans">${A.map(a=>row(a[0],a[1],a[2],a[3])).join('')}${row('🦊','#ff7a45',sc.f,'×'+S.fox+'，每隻 '+sc.m)}</div>
+ <ul><li>最強 ${hi[0]}區 ${hi[2]} 分；最弱 ${lo[0]}區 ${lo[2]} 分${S.fox?`。🦊每隻只值 ${sc.m} 分，最弱區每多 1 分，總分 +${S.fox}`:'（沒有🦊，最弱區不影響總分）'}</li>
+ <li>重擲：獲得 ${S.rr.u}、使用 ${S.rr.x}${avail('rr')?`、剩 ${avail('rr')} 次作廢`:''}</li><li>額外骰：獲得 ${S.ex.u}、使用 ${S.ex.x}${avail('ex')?`、剩 ${avail('ex')} 次未用`:''}</li></ul>
+ <div class="bar"><button class="rollbtn" onclick="init()">🔄 再玩一局</button><button onclick="S.ovClosed=1;render()">查看計分表</button></div></div></div>`}
+function render(){const H=hl(),sc=score(),sy=typeof window!='undefined'?window.scrollY:0;let h='';
+ const rt=['↻','+1','↻','✕/6','',''];
+ h+='<div class="rounds">'+rt.map((t,i)=>`<div class="rd${S.round==i+1?' cur':''}">${i+1}<small>${t||'&nbsp;'}</small></div>`).join('')+'</div>';
+ const fl=S.kind=='a'?S.fields:S.sheet;
+ h+=`<div class="bar"><b>${S.kind=='a'?'主動 擲 '+S.roll+'/3':'被動'}</b><span>骰子欄 ${[0,1,2].map(i=>fl[i]?`<span class="fld" style="background:${CL[fl[i].c]}">${fl[i].v}</span>`:'<span class="fld"></span>').join(' ')}</span></div>`;
+ h+=`<div class="acts">${actBar('rr','↻ 重擲')}${actBar('ex','+1 額外骰')}</div><div class="msg${['x','r4','r4x','r4s'].includes(S.mode)?' urg':''}">${['x','r4','r4x','r4s'].includes(S.mode)?'⚡ 需要馬上行動：':''}${S.msg}${S.log.map(n=>`<div class="nt ${n.t}">${n.x}</div>`).join('')}</div>`;
+ if(S.mode=='r4')h+=`<div class="bar"><button onclick="uiR4('X')" ${['y','b','g'].some(canArea)?'':'disabled'}>✕（黃／藍／綠）</button><button onclick="uiR4('6')" ${['o','p'].some(canArea)?'':'disabled'}>填 6（橘／紫）</button></div>`;
+ if(S.mode=='r4x'||S.mode=='r4s'){const as=S.mode=='r4x'?'ybg':'op';h+='<div class="bar">'+[...as].map(a=>`<button onclick="uiR4a('${a}')" ${canArea(a)?'':'disabled'}>${NM[a]}區</button>`).join('')+'<button onclick="uiR4back()">返回</button></div>'}
+ if(S.dice.length){
+  h+='<div class="dice">'+S.dice.map((d,i)=>diceBtn(d,i,'uiPick')).join('')+'</div>';
+  if(S.kind=='p'&&S.sheet.length&&((S.mode=='pick'&&!platterUsable())||(S.mode=='place'&&S.sel&&S.sel.sheet)))h+='<div class="lab">主動回合計分表上的骰子（僅在銀盤骰子都無法使用時才可選）</div><div class="dice">'+S.sheet.map((d,i)=>diceBtn(d,i,'uiSheet')).join('')+'</div>'}
+ const skipA=S.mode=='pick'&&S.kind=='a'&&!anyFreeLegal(),skipP=S.mode=='pick'&&S.kind=='p'&&!platterUsable()&&!sheetUsable();
+ const canRR=S.kind=='a'&&S.mode=='pick'&&avail('rr')>0;
+ h+=`<div class="bar">${S.mode=='wait'?'<button class="rollbtn" onclick="uiRoll()">🎲 擲骰</button>':''}<button onclick="uiReroll()" class="${canRR?'rr-on':''}" ${canRR?'':'disabled'}>↻ 使用重擲</button>`;
+ if(skipA)h+='<button onclick="uiSkip()">放棄本次擲骰（無可用骰）</button>';
+ if(skipP)h+='<button onclick="uiSkip()">略過（無可用骰）</button>';
+ if(S.mode=='ext')h+='<button onclick="uiEnd()">結束回合</button>';if(S.mode=='rend')h+=`<button onclick="uiNext()">進入第 ${S.round+1} 回合 ▶</button>`;h+='</div>';
+ const dg=[0,1,2,3].every(i=>S.y[i][i]);
+ h+=`<div class="areas"><div class="box" style="border-color:var(--y)"><div class="lab">黃：點數對應格，順序不限${sn(sc.y)}</div><div class="grid" style="grid-template-columns:repeat(4,34px) 40px">${YV.map((r,i)=>r.map((x,k)=>cell('y'+i+k,x||'',x?S.y[i][k]:2,'',H)).join('')+`<div class="lab">${bl(YR[i])}</div>`).join('')}${YC.map((s,c)=>`<div class="lab${S.yf['c'+c]?' done':''}">${s}</div>`).join('')}<div class="lab${S.yf.d?' done':''}">↘${bl('ex')}</div></div></div>
+ <div class="box" style="border-color:var(--b)"><div class="lab">藍：藍＋白骰點數和${sn(sc.b)}</div><div class="grid" style="grid-template-columns:repeat(4,34px) 40px">${BV.map((r,i)=>r.map(x=>x==null?'<div></div>':cell('b'+x,x,S.b[x],'',H)).join('')+`<div class="lab">${bl(BR[i])}</div>`).join('')}${BC.map(c=>`<div class="lab">${bl(c)}</div>`).join('')}<div class="lab bsc" style="grid-column:1/-1">${bsc()}</div></div></div></div>`;
+ h+=`<div class="box" style="margin-top:5px;border-color:var(--g)"><div class="lab">綠：由左至右，點數須≥格上門檻；依標記數計分${sn(sc.g)}</div><div class="row" style="margin-top:0">${GT.map((t,i)=>cell(i==S.g?'g':'g'+i,i<S.g?'✕':'≥'+t,i<S.g,GB[i]?bl(GB[i]):(i+1)*(i+2)/2+'分',i==S.g?H:new Set)).join('')}</div></div>`;
+ h+=`<div class="box" style="margin-top:8px;border-color:var(--o)"><div class="lab">橘：由左至右依序填；×格＝點數乘倍率；總和計分${sn(sc.o)}</div><div class="row" style="margin-top:0">${OM.map((m,i)=>cell(i==S.o.length?'o':'o'+i,i<S.o.length?S.o[i]:'×'+m,i<S.o.length,OB[i]?bl(OB[i]):'',i==S.o.length?H:new Set)).join('')}</div></div>`;
+ h+=`<div class="box" style="margin-top:8px;border-color:var(--p)"><div class="lab">紫：由左至右須大於前格，6 後不限；總和計分${sn(sc.p)}</div><div class="row" style="margin-top:0">${[...Array(11)].map((_,i)=>cell(i==S.p.length?'p':'p'+i,i<S.p.length?S.p[i]:'＞',i<S.p.length,PB[i]?bl(PB[i]):'',i==S.p.length?H:new Set)).join('')}</div></div>`;
+ h+=`<div class="sc"><span>黃 <b>${sc.y}</b></span><span>藍 <b>${sc.b}</b></span><span>綠 <b>${sc.g}</b></span><span>橘 <b>${sc.o}</b></span><span>紫 <b>${sc.p}</b></span><span>🦊×${S.fox} <b>${sc.f}</b>（每隻 ${sc.m}）</span><span>總分 <b>${sc.t}</b></span></div>`;
+ if(S.mode=='over'){const lv=LV.find(l=>sc.t>=l[0]);h+=`<div class="msg" style="border-color:var(--g)"><b>遊戲結束：${sc.t} 分</b>・${lv[1]}<br><button onclick="init()">再玩一局</button> <button onclick="S.ovClosed=0;render()">📊 查看分析</button></div>`;if(!S.ovClosed)h+=analysis(sc,lv)}
+ h+=`<div class="bar"><button onclick="uiRestart()" ${RC?'style="border-color:#ff5a5a"':''}>${RC?'⚠ 再按一次確認，放棄目前進度':'🔄 重新開始新局'}</button></div>`;document.getElementById('app').innerHTML=h;if(typeof window!='undefined')window.scrollTo(0,sy)}
+var RC=0,RT;function uiRestart(){if(RC){RC=0;clearTimeout(RT);init()}else{RC=1;render();RT=setTimeout(()=>{RC=0;render()},4000)}}
+init();
+</script></body></html>
