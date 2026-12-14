@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ricochet Robots 彈跳機器人</title>
+<style>
+:root{--bg:#1d2330;--pn:#2a3244;--tx:#e8ecf4;--ac:#4aa3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC",sans-serif;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:14px}
+#bw{flex:0 1 640px;min-width:300px}svg{width:100%;height:auto;display:block;border-radius:6px;background:#eee;touch-action:manipulation}
+#side{flex:0 1 280px;display:flex;flex-direction:column;gap:10px}
+.p{background:var(--pn);border-radius:8px;padding:10px 12px}
+h1{font-size:18px;margin:0 0 4px}label{display:block;margin:4px 0;font-size:14px}
+select,button{font:inherit;color:var(--tx);background:#3a4560;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{background:#4a5780}button:disabled{opacity:.4}
+.row{display:flex;gap:6px;flex-wrap:wrap}.big{font-size:28px;font-weight:700}
+#pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center}
+#pad button{height:46px;font-size:20px}#msg{min-height:38px;font-size:14px}
+.rb{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0}.rb.sel{border-color:#ffe600}
+#msg:empty{display:none}
+small{opacity:.75;line-height:1.5;display:block}
+</style></head><body>
+<div id="bw" style="position:relative;align-self:flex-start"><svg id="bd" viewBox="0 0 640 640"></svg>
+<div id="ov" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;border-radius:6px"><div class="p" style="text-align:center;padding:22px 28px;box-shadow:0 6px 24px #0008"><div class="big" id="wt"></div><p>按 <b>Enter</b> 或 <b>空白鍵</b> 進入下一題</p><button id="go">下一題</button></div></div></div>
+<div id="side">
+<div class="p"><h1>Ricochet Robots</h1>
+<label>版本 <select id="mode"><option value="m">反射鏡版（原廠 D 組）</option><option value="o">原版（A–C 組）</option></select></label>
+<label><input type="checkbox" id="ss"> 顯示解題器的最短解法</label>
+<div class="row"><button id="nt">下一題</button><button id="nb">換棋盤</button><button id="rs">重設</button><button id="un">復原</button></div></div>
+<div class="p"><div class="row" style="align-items:center"><div>目標<br><svg id="chip" width="56" height="56" viewBox="0 0 40 40"></svg></div><div style="margin-left:auto;text-align:right">步數<div class="big" id="cnt">0</div></div></div>
+<div class="row" id="rbs" style="margin-top:8px"></div></div>
+<div class="p"><div id="pad"><span></span><button data-d="0">▲</button><span></span><button data-d="3">◀</button><button data-d="2">▼</button><button data-d="1">▶</button></div>
+<small style="text-align:center;margin-top:6px">鍵盤：方向鍵移動、數字鍵 1–4 選機器人（1紅 2綠 3藍 4黃）、Z 復原</small></div>
+<div class="p" id="msg"></div>
+<div class="p" id="sol" style="display:none;font-size:14px;line-height:1.7"></div>
+<div class="p"><small>機器人沿直線滑行，直到撞牆或其他機器人才停。反射鏡版：與機器人同色的對角牆可穿過，不同色則 90° 轉向（整段只算 1 步），且不能停在對角牆上。已解題數：<b id="solved">0</b></small></div>
+</div>
+<script>
+const Q={"1A":{"w":[[1,0,"E"],[4,1,"NW"],[1,2,"NE"],[6,3,"SE"],[0,5,"S"],[3,6,"SW"],[7,7,"NESW"]],"g":[[4,1,0,0],[1,2,1,1],[6,3,3,3],[3,6,2,2]]},"2A":{"w":[[3,0,"E"],[5,1,"SE"],[1,2,"SW"],[0,3,"S"],[6,4,"NW"],[2,6,"NE"],[7,7,"NESW"]],"g":[[5,1,1,3],[1,2,0,2],[6,4,3,0],[2,6,2,1]]},"3A":{"w":[[3,0,"E"],[5,2,"SE"],[0,4,"S"],[2,4,"NE"],[7,5,"SW"],[1,6,"NW"],[7,7,"NESW"]],"g":[[5,2,2,3],[2,4,1,0],[7,5,0,1],[1,6,3,2]]},"4A":{"w":[[3,0,"E"],[6,1,"SW"],[1,3,"NE"],[5,4,"NW"],[2,5,"SE"],[7,5,"SE"],[0,6,"S"],[7,7,"NESW"]],"g":[[6,1,2,0],[1,3,3,1],[5,4,1,2],[2,5,0,3],[7,5,-1,4]]},"1B":{"w":[[4,0,"E"],[6,1,"SE"],[1,2,"NW"],[0,5,"S"],[6,5,"NE"],[3,6,"SW"],[7,7,"NESW"]],"g":[[6,1,3,3],[1,2,1,1],[6,5,2,2],[3,6,0,0]]},"2B":{"w":[[4,0,"E"],[2,1,"NW"],[6,3,"SW"],[0,4,"S"],[4,5,"NE"],[1,6,"SE"],[7,7,"NESW"]],"g":[[2,1,3,0],[6,3,2,1],[4,5,0,2],[1,6,1,3]]},"3B":{"w":[[3,0,"E"],[1,1,"SW"],[6,2,"NE"],[2,4,"SE"],[0,5,"S"],[7,5,"NW"],[7,7,"NESW"]],"g":[[1,1,0,1],[6,2,1,0],[2,4,2,3],[7,5,3,2]]},"4B":{"w":[[4,0,"E"],[2,1,"SE"],[1,3,"SW"],[0,4,"S"],[6,4,"NW"],[5,6,"NE"],[3,7,"SE"],[7,7,"NESW"]],"g":[[2,1,0,3],[1,3,1,2],[6,4,3,1],[5,6,2,0],[3,7,-1,4]]},"1C":{"w":[[1,0,"E"],[3,1,"NW"],[6,3,"SE"],[1,4,"SW"],[0,6,"S"],[4,6,"NE"],[7,7,"NESW"]],"g":[[3,1,1,1],[6,3,3,3],[1,4,0,0],[4,6,2,2]]},"2C":{"w":[[5,0,"E"],[3,2,"NW"],[0,3,"S"],[5,3,"SW"],[2,4,"NE"],[4,5,"SE"],[7,7,"NESW"]],"g":[[3,2,3,0],[5,3,2,1],[2,4,0,2],[4,5,1,3]]},"3C":{"w":[[1,0,"E"],[4,1,"NE"],[1,3,"SW"],[0,5,"S"],[5,5,"NW"],[3,6,"SE"],[7,7,"NESW"]],"g":[[4,1,1,0],[1,3,0,1],[5,5,3,2],[3,6,2,3]]},"4C":{"w":[[2,0,"E"],[5,1,"SW"],[7,2,"SE"],[0,3,"S"],[3,4,"SE"],[6,5,"NW"],[1,6,"NE"],[7,7,"NESW"]],"g":[[5,1,2,0],[7,2,-1,4],[3,4,0,3],[6,5,1,2],[1,6,3,1]]},"1D":{"w":[[5,0,"E"],[1,3,"NW"],[6,4,"SE"],[0,5,"S"],[2,6,"NE"],[3,6,"SW"],[7,7,"NESW"]],"g":[[1,3,0,0],[6,4,3,3],[2,6,1,1],[3,6,2,2]]},"2D":{"w":[[2,0,"E"],[5,2,"SE"],[6,2,"NW"],[1,5,"SW"],[0,6,"S"],[4,7,"NE"],[7,7,"NESW"]],"g":[[5,2,1,3],[6,2,3,0],[1,5,0,2],[4,7,2,1]]},"3D":{"w":[[4,0,"E"],[0,2,"S"],[6,2,"SE"],[2,4,"NE"],[3,4,"SW"],[5,6,"NW"],[7,7,"NESW"]],"g":[[6,2,2,3],[2,4,1,0],[3,4,0,1],[5,6,3,2]]},"4D":{"w":[[4,0,"E"],[6,2,"NW"],[2,3,"NE"],[3,3,"SW"],[1,5,"SE"],[0,6,"S"],[5,7,"SE"],[7,7,"NESW"]],"g":[[6,2,3,1],[2,3,2,0],[3,3,1,2],[1,5,0,3],[5,7,-1,4]]}},MQ={"1D":[[4,1,1,0],[5,7,3,1]],"2D":[[2,1,2,0],[7,4,0,1]],"3D":[[4,1,2,1],[6,3,3,1]],"4D":[[2,1,0,1],[3,6,1,1]]};
+const COL=['#e53935','#2e9e4f','#1e66f5','#f2b705'],CN=['紅','綠','藍','黃'];
+const DX=[0,1,0,-1],DY=[-1,0,1,0],S=40;
+let mode='m',W,M,T,R0,R,sel=0,hist=[],cur,solved=0,won=false;
+const $=i=>document.getElementById(i);
+function rot(x,y,k){while(k--){[x,y]=[15-y,x]}return[x,y]}
+function setW(x,y,d){W[y*16+x]|=1<<d;const nx=x+DX[d],ny=y+DY[d];if(nx>=0&&ny>=0&&nx<16&&ny<16)W[ny*16+nx]|=1<<((d+2)%4)}
+function newBoard(){
+ W=new Array(256).fill(0);T=[];M=new Array(256).fill(null);
+ const nums=[1,2,3,4].sort(()=>Math.random()-.5);
+ nums.forEach((n,k)=>{const id=n+(mode==='m'?'D':'ABC'[Math.random()*3|0]),q=Q[id];
+  if(mode==='m')MQ[id].forEach(([x,y,c,s])=>{const[a,b]=rot(x,y,k);M[b*16+a]={c,s:s^(k&1)}});
+  q.w.forEach(([x,y,s])=>{for(const c of s){const d='NESW'.indexOf(c),[a,b]=rot(x,y,k);setW(a,b,(d+k)%4)}});
+  q.g.forEach(([x,y,c,sh])=>{const[a,b]=rot(x,y,k);T.push({x:a,y:b,c,sh})})});
+ for(let i=0;i<256;i++){const x=i%16,y=i>>4;if(y==0)W[i]|=1;if(x==15)W[i]|=2;if(y==15)W[i]|=4;if(x==0)W[i]|=8}
+ cur=T[0];startPuzzle(true);
+}
+function randomRobots(){R0=[];const used=new Set(T.map(t=>t.y*16+t.x));
+ while(R0.length<4){const x=Math.random()*16|0,y=Math.random()*16|0,i=y*16+x;
+  if(used.has(i)||M[i]||(x>=7&&x<=8&&y>=7&&y<=8))continue;used.add(i);R0.push({x,y})}
+ R=R0.map(r=>({...r}))}
+const MAXD=15;let tok=0,busy=false,sol=null,worker=null;
+function solve(W,Mc,Ms,pos,tx,ty,tc,maxD,cap,tmax){
+ const T0=Date.now(),DX=[0,-0,0,0],dx=[0,1,0,-1],dy=[-1,0,1,0];
+ function slide(p,ri,d){let x=p[ri]&15,y=p[ri]>>4,sx=x,sy=y,n=0;
+  while(n++<600){if(W[y*16+x]>>d&1)break;const nx=x+dx[d],ny=y+dy[d],ni=ny*16+nx;
+   let bl=false;for(let j=0;j<4;j++)if(j!=ri&&p[j]==ni){bl=true;break}if(bl)break;
+   x=nx;y=ny;const mc=Mc[ni];if(mc>=0&&mc!=ri)d=Ms[ni]?3-d:d^1}
+  const i=y*16+x;if((x==sx&&y==sy)||(Mc[i]>=0&&Mc[i]!=ri))return -1;return i}
+ const enc=p=>((p[0]*256+p[1])*256+p[2])*256+p[3];
+ const keys=new Float64Array(cap),par=new Int32Array(cap),mv=new Uint8Array(cap),dep=new Uint8Array(cap);
+ const seen=new Set(),tg=ty*16+tx;let h=0,tl=1;
+ keys[0]=enc(pos);par[0]=-1;seen.add(keys[0]);
+ while(h<tl){const k=keys[h],dh=dep[h];if(dh>=maxD)break;
+  if((h&1023)==0&&Date.now()-T0>tmax)return{d:null,capped:true};
+  const p=[Math.floor(k/16777216)&255,Math.floor(k/65536)&255,Math.floor(k/256)&255,k&255];
+  for(let r=0;r<4;r++)for(let d=0;d<4;d++){const q=slide(p,r,d);if(q<0)continue;
+   const np=p.slice();np[r]=q;const nk=enc(np);if(seen.has(nk))continue;
+   if(tl>=cap)return{d:null,capped:true};
+   seen.add(nk);keys[tl]=nk;par[tl]=h;mv[tl]=r*4+d;dep[tl]=dh+1;
+   if((tc<0||r==tc)&&q==tg){const path=[];let c=tl;while(par[c]>=0){path.push([mv[c]>>2,mv[c]&3]);c=par[c]}return{d:dh+1,path:path.reverse()}}
+   tl++}
+  h++}
+ return{d:null,capped:false}}
+function runSolve(args){return new Promise(res=>{
+ try{if(!worker){const b=new Blob(['const solve='+solve.toString()+';onmessage=e=>postMessage(solve(...e.data))'],{type:'text/javascript'});worker=new Worker(URL.createObjectURL(b))}
+  worker.onmessage=e=>res(e.data);worker.onerror=()=>{worker=null;res(solve(...args))};worker.postMessage(args)}
+ catch(e){worker=null;res(solve(...args))}})}
+async function startPuzzle(fresh){
+ hideWin();const my=++tok;busy=true;sol=null;if(worker){worker.terminate();worker=null}
+ if(fresh)randomRobots();else R0=R.map(r=>({...r}));
+ R=R0.map(r=>({...r}));hist=[];won=false;updSol();
+ const Mc=M.map(m=>m?m.c:-1),Ms=M.map(m=>m?m.s:0);
+ for(let round=0;round<6;round++){
+  const order=T.map((_,i)=>i).sort(()=>Math.random()-.5);
+  for(const i of order){const c=T[i];if(c===cur&&T.length>1&&round==0&&!fresh)continue;
+   const occ=R0.some(r=>r.x==c.x&&r.y==c.y);if(occ)continue;
+   cur=c;sel=c.c<0?0:c.c;msg('計算題目中…');draw();
+   const res=await runSolve([W,Mc,Ms,R0.map(r=>r.y*16+r.x),c.x,c.y,c.c,MAXD,3000000,6000]);
+   if(my!=tok)return;
+   if(res.d>=2&&res.d<=MAXD){sol=res;busy=false;msg('');updSol();draw();return}}
+  randomRobots();R0=R.map(r=>({...r}))}
+ busy=false;msg('找不到適合的題目，請按「下一題」再試');draw()}
+function updSol(){const e=$('sol');if(!$('ss').checked||!sol){e.style.display='none';return}
+ e.style.display='block';const g=[];
+ sol.path.forEach(([r,d])=>{const l=g[g.length-1];if(l&&l[0]==r)l[1]+='↑→↓←'[d];else g.push([r,'↑→↓←'[d]])});
+ e.style.whiteSpace='pre-line';e.textContent='最短 '+sol.d+' 步\n'+g.map(([r,s])=>(r+1)+'：'+s).join('\n')}
+function reset(){hideWin();R=R0.map(r=>({...r}));hist=[];won=false;sel=cur.c<0?0:cur.c;msg('');draw()}
+function defl(d,s){return s?3-d:d^1}
+function slide(ri,d){const rb=R[ri];let x=rb.x,y=rb.y,n=0;const wp=[[x,y]];
+ while(n++<600){if(W[y*16+x]>>d&1)break;const nx=x+DX[d],ny=y+DY[d];
+  if(R.some((o,j)=>j!=ri&&o.x==nx&&o.y==ny))break;x=nx;y=ny;
+  const m=M[y*16+x];if(m&&m.c!=ri){d=defl(d,m.s);wp.push([x,y])}}
+ const m=M[y*16+x];if((x==rb.x&&y==rb.y)||(m&&m.c!=ri))return null;wp.push([x,y]);return{x,y,wp}}
+let anim=null;
+function animate(i,wp,done){let seg=0,t0=null,len=0;const L=[];for(let k=1;k<wp.length;k++){const l=Math.abs(wp[k][0]-wp[k-1][0])+Math.abs(wp[k][1]-wp[k-1][1]);L.push(l);len+=l}
+ const total=Math.max(len*45,120);let el=0;
+ function step(ts){if(t0===null)t0=ts;el=ts-t0;let dist=Math.min(el/total,1)*len,k=0;
+  while(k<L.length-1&&dist>L[k]){dist-=L[k];k++}
+  const f=L[k]?Math.min(dist/L[k],1):1,a=wp[k],b=wp[k+1];
+  anim={i,x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f};draw();
+  if(el<total)requestAnimationFrame(step);else{anim=null;done()}}
+ requestAnimationFrame(step)}
+function move(d){if(won||busy)return;const p=slide(sel,d);if(!p){msg('這個方向無法移動');return}
+ msg('');hist.push({i:sel,x:R[sel].x,y:R[sel].y});R[sel].x=p.x;R[sel].y=p.y;busy=true;
+ animate(sel,p.wp,()=>{busy=false;draw();
+  const hit=(cur.c<0||cur.c==sel)&&p.x==cur.x&&p.y==cur.y;
+  if(hit){won=true;solved++;$('solved').textContent=solved;msg('');showWin()}})}
+function showWin(){$('wt').textContent='🎉 完成！共 '+hist.length+' 步';$('ov').style.display='flex'}
+function hideWin(){$('ov').style.display='none'}
+function undo(){if(!hist.length||busy)return;hideWin();const h=hist.pop();R[h.i].x=h.x;R[h.i].y=h.y;won=false;msg('');draw()}
+function msg(t){$('msg').textContent=t}
+function sym(sh,c,cx,cy,r,col){const f=col??(c<0?'#8e44ad':COL[c]);let s='';
+ if(sh==0)s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"/>`;
+ if(sh==1)s=`<polygon points="${cx},${cy-r} ${cx+r},${cy+r*.8} ${cx-r},${cy+r*.8}" fill="${f}"/>`;
+ if(sh==2)s=`<rect x="${cx-r*.9}" y="${cy-r*.9}" width="${r*1.8}" height="${r*1.8}" fill="${f}"/>`;
+ if(sh==3){let p='';for(let k=0;k<6;k++){const a=Math.PI/3*k;p+=`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)} `}s=`<polygon points="${p}" fill="${f}"/>`}
+ if(sh==4)s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#8e44ad" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r*.5}" fill="#e53935"/><circle cx="${cx}" cy="${cy}" r="${r*.2}" fill="#f2b705"/>`;
+ return s}
+function draw(){let h='';
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++)h+=`<rect x="${x*S}" y="${y*S}" width="${S}" height="${S}" fill="${(x+y)%2?'#f4f1ea':'#ebe7dc'}"/>`;
+ h+=`<rect x="${7*S}" y="${7*S}" width="${2*S}" height="${2*S}" fill="#555" stroke="#333" stroke-width="3"/>`;
+ T.forEach(t=>{const a=t===cur;if(a)h+=`<rect x="${t.x*S+2}" y="${t.y*S+2}" width="${S-4}" height="${S-4}" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="5 3"/>`;
+  h+=sym(t.sh,t.c,t.x*S+S/2,t.y*S+S/2,a?13:10).replace('/>',` opacity="${a?1:.55}"/>`)});
+ M.forEach((m,i)=>{if(!m)return;const x=i%16*S,y=(i/16|0)*S;h+=m.s?`<line x1="${x+4}" y1="${y+4}" x2="${x+S-4}" y2="${y+S-4}"`:`<line x1="${x+4}" y1="${y+S-4}" x2="${x+S-4}" y2="${y+4}"`;h+=` stroke="${COL[m.c]}" stroke-width="6" stroke-linecap="round"/>`});
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){const w=W[y*16+x],X=x*S,Y=y*S,l=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>`;
+  if(w&1)h+=l(X,Y,X+S,Y);if(w&2)h+=l(X+S,Y,X+S,Y+S);if(w&4)h+=l(X,Y+S,X+S,Y+S);if(w&8)h+=l(X,Y,X,Y+S)}
+ h+=`<rect x="1.5" y="1.5" width="637" height="637" fill="none" stroke="#2b2b2b" stroke-width="5"/>`;
+ R.forEach((r,i)=>{const ax=anim&&anim.i==i?anim.x:r.x,ay=anim&&anim.i==i?anim.y:r.y,cx=ax*S+S/2,cy=ay*S+S/2;h+=`<g data-r="${i}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="${i==sel?15:14}" fill="${COL[i]}" stroke="${i==sel?'#ffe600':'#000'}" stroke-width="${i==sel?4:2}"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" font-family="system-ui,sans-serif" fill="${i==3?'#111':'#fff'}">${i+1}</text></g>`});
+ $('bd').innerHTML=h;
+ $('chip').innerHTML=`<rect width="40" height="40" rx="6" fill="#fff"/>`+sym(cur.sh,cur.c,20,20,12);
+ $('cnt').textContent=hist.length;
+ $('rbs').innerHTML=COL.map((c,i)=>`<button class="rb ${i==sel?'sel':''}" data-r="${i}" style="background:${c};font-weight:700;color:${i==3?'#111':'#fff'}">${i+1}</button>`).join('')}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-r]');if(g){sel=+g.dataset.r;draw()}
+ const b=e.target.closest('[data-d]');if(b)move(+b.dataset.d)});
+document.addEventListener('keydown',e=>{if($('ov').style.display=='flex'){if(e.key=='Enter'||e.key==' '){e.preventDefault();startPuzzle(false)}else if(e.key=='z'||e.key=='Z')undo();return}
+ const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];
+ if(k!=null){e.preventDefault();move(k)}else if('1234'.includes(e.key)&&e.key){sel=+e.key-1;draw()}else if(e.key=='z'||e.key=='Z')undo()});
+$('go').onclick=()=>startPuzzle(false);document.addEventListener('click',e=>{if(e.target.closest('button'))document.activeElement.blur()});$('nt').onclick=()=>startPuzzle(false);$('ss').onchange=updSol;
+$('nb').onclick=newBoard;$('rs').onclick=()=>{if(!busy)reset()};$('un').onclick=undo;
+$('mode').onchange=e=>{mode=e.target.value;newBoard()};
+newBoard();
+</script></body></html>
