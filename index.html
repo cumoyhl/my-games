@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background: #14161f;
+    color: #eef0f6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px;
+  }
+  h1 { font-size: 2rem; margin-bottom: 8px; }
+  p.sub { color: #9aa3b8; margin-bottom: 36px; }
+  .games {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 860px;
+  }
+  a.game {
+    display: block;
+    background: #1e2233;
+    border: 1px solid #2e3550;
+    border-radius: 16px;
+    padding: 28px 24px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  a.game:hover {
+    transform: translateY(-4px);
+    border-color: #5b8cff;
+    background: #232942;
+  }
+  .emoji { font-size: 2.4rem; display: block; margin-bottom: 14px; }
+  .name { font-size: 1.25rem; font-weight: 700; margin-bottom: 6px; }
+  .desc { color: #9aa3b8; font-size: .95rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>🎲 我的遊戲</h1>
+  <p class="sub">點選下方遊戲開始遊玩</p>
+  <div class="games">
+    <a class="game" href="mutant-meeples/">
+      <span class="emoji">🧬</span>
+      <div class="name">Mutant Meeples</div>
+      <div class="desc">變種米寶，滑動解謎挑戰</div>
+    </a>
+    <a class="game" href="clever/">
+      <span class="emoji">🦊</span>
+      <div class="name">Ganz Schön Clever</div>
+      <div class="desc">絕頂聰明單人版，擲骰填格連鎖得分</div>
+    </a>
+    <a class="game" href="ricochet-robots/">
+      <span class="emoji">🤖</span>
+      <div class="name">Ricochet Robots</div>
+      <div class="desc">彈跳機器人，用最少步數抵達目標</div>
+    </a>
+  </div>
+</body>
+</html>
