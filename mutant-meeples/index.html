@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Mutant Meeples</title><style>
+:root{--bg:#f4f1ea;--fg:#1d1d22;--card:#fff;--bd:#d6d1c6;--ac:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171c;--fg:#eee;--card:#23232b;--bd:#3a3a45}}
+:root[data-theme="dark"]{--bg:#17171c;--fg:#eee;--card:#23232b;--bd:#3a3a45}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+h1{font-size:20px;margin:10px 12px 0}.wrap{display:flex;flex-wrap:wrap;gap:12px;padding:10px 12px;align-items:flex-start}
+canvas{width:100%;max-width:674px;height:auto;border-radius:8px;border:1px solid var(--bd);touch-action:manipulation}
+#side{flex:1;min-width:260px;max-width:420px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{font:inherit;padding:6px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}.row{display:flex;flex-wrap:wrap;gap:6px}
+.cf{position:fixed;top:-20px;width:10px;height:14px;z-index:10;animation:fall linear forwards}@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+#win{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}.wb{background:var(--card);padding:24px 28px;border-radius:14px;text-align:center;max-width:320px;animation:pop .5s}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.wb h2{margin:0 0 8px;font-size:26px}.wb p{margin:6px 0}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;font-size:14px}
+.chip{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid #888;font-weight:700;margin:2px;font-size:14px}
+.chip.on{outline:3px solid #2e9d3a}details{font-size:13px}#msg{font-weight:600}
+</style></head><body>
+<h1>Mutant Meeples</h1>
+<div id="toast"></div>
+<div id="win"><div class="wb"><h2>🏆 全員集合！</h2><div id="wtxt"></div><button id="again" class="p" style="margin-top:12px">再玩一次（Enter／空白鍵）</button></div></div>
+<div class="wrap"><canvas id="cv"></canvas><div id="side">
+<div class="card"><div id="info"></div><div id="msg"></div></div>
+<div class="card"><div id="team"></div></div>
+<div class="row"><button id="pw" class="p">發動能力（A）</button><button id="undo">復原一步（B）</button><button id="reset">重置本回合（R）</button><button id="next" class="p" style="display:none">立即下一回合</button></div>
+<div class="row">地圖：<select id="map"><option value="0">Meeptropolis（黑框・建築多）</option><option value="1" selected>Meepville（綠框・建築少）</option></select><button id="newmap">重新開始（N）</button><label><input type="checkbox" id="sk" checked> 擴充 Sidekicks</label></div>
+<div class="card" id="sel"></div>
+<details class="card"><summary>規則摘要</summary>每回合隨機出現目標。按數字鍵（1–9、0）（或點選）選一隻尚未入隊的米寶，再點藍點滑行；按 A 進入能力模式（橘色菱形），再按 A 切換回來。方向鍵直接滑行／發動能力；傳送與斜走用方向鍵移紅圈後按 Enter。B 復原、R 重置本回合、N 重新開始。每回合最多動 3 隻、每隻最多 10 步、總計最多 24 步；換隻米寶後不能回頭再動前一隻。任一米寶停在目標上即入隊，集滿 6 隻獲勝，總步數越少越好。每隻米寶的超能力每回合限用一次；Carbon 可借用未入隊夥伴的能力（每回合一次）。<br>擴充 Sidekicks：每局隨機換掉兩隻原版米寶，換成 9 號 Swapmeet（紫，能力：和任一隻其他米寶交換位置，含已入隊的）與 0 號 Nacho Fast（米色，沒有超級速度，朝一個方向移動任意格數，每回合只能移動一次；用方向鍵移紅圈選距離，Enter 確認）。</details>
+</div></div>
+<script>
+const L='ABCDEFGHIJKLMNOPQR',N=18,CS=36,MG=26,W=MG+N*CS,D=[[-1,0],[1,0],[0,-1],[0,1]];
+const NM=['Carbon 碳','Forrest Jump 森跳','Ozzy Mosis 奧西','Blue Beamer 藍光','Shortstop 短停','Sidestep 側步','Skewt 斜行','MC Edge 邊界'];
+const CH=['碳','躍','穿','傳','短','側','斜','環'],CL=['#222','#2e9d3a','#8c8c8c','#2d5fd0','#8a5a2b','#d02d2d','#f4f4f4','#f2d12d'];
+const PD=['借用一位尚未入隊夥伴的能力（每回合一次）','向上下左右跳過兩格（無視建築與米寶），落在第三格','滑行時可穿過一棟建築，繼續滑到下一個阻礙','傳送到任一藍光符號（算一步）','滑行時在障礙前一格停下','往上下左右移動一格','斜走一格（不可穿過建築轉角）','滑行時可穿越地圖邊緣到對側'];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');NM.push('Swapmeet 換位','Nacho Fast 任意格');CL.push('#8a3fc7','#e8d8b0');PD.push('與場上任一隻其他米寶（含已入隊的）交換位置，算一步，每回合一次；平常仍可一路滑行','沒有超級速度：朝一個方向移動任意格數，每回合只能移動一次（方向鍵移動紅圈選距離，Enter 確認）');
+const NUM=[8,1,2,3,4,5,6,7,9,0],ORD=[1,2,3,4,5,6,7,0,8,9],TC=i=>(i==6||i==7||i==9)?'#111':'#fff';NM.forEach((n,i)=>NM[i]=NUM[i]+'｜'+n);
+cv.width=cv.height=W+4;
+let H,V,B,P,G,T,sel=null,PM=null,CUR=null,dests=new Map();
+const $=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n);
+const inb=(r,c)=>r>=0&&c>=0&&r<N&&c<N;
+const vd=(r,c)=>r==c&&(r==0||r==17);
+const occ=(r,c,ex)=>vd(r,c)?99:P.findIndex((p,i)=>i!==ex&&p[0]===r&&p[1]===c);
+const wall=(r,c,d)=>d==0?H[r-1][c]:d==1?H[r][c]:d==2?V[r][c-1]:V[r][c];
+const HW='AJBPCFCLCRDGDIDNFKFQGCGHGOHAHEHKIMJCJGJJKBKLLDLRMNNANENOOBOMOQPIQFQP',VW='AEAMBCBJCBCHDKDOEAEGFEFQGBGLHDHKICINJFJPKGKOLGMIMPNENGOJOQPAPHQEQNRBRHRL';
+const MAPS2=['AGBCCRDFEBEJFOGDHQINJCJKKIKPLALRMMNEOHPL','ALBHBOCNDJEMFFGKHHIEJLKFLDMJNGOPPAPNQCRF'];
+function genMap(){clearTimeout(TM);AN=null;BN=null;const z=()=>[...Array(N)].map(()=>Array(N).fill(0));H=z();V=z();
+ const f=(t,A)=>{for(let i=0;i<t.length;i+=2)A[t.charCodeAt(i)-65][t.charCodeAt(i+1)-65]=1};const mp=$('map').value=='1'?MAPS2:[HW,VW];f(mp[0],H);f(mp[1],V);
+ B=[[3,3],[7,7],[10,10],[14,14]];setAct();placeAll();G={team:[],round:1,fails:0,all:0};newRound();if(RM.length)toast('Sidekicks：本局 9 號 Swapmeet、0 號 Nacho Fast 取代了 '+RM.map(i=>NM[i]).join('、'))}
+function setAct(){ACT=[0,1,2,3,4,5,6,7];RM=[];if($('sk').checked){RM=ACT.slice().sort(()=>Math.random()-.5).slice(0,2);ACT=ACT.filter(i=>!RM.includes(i)).concat([8,9])}}
+function placeAll(){const g=[2,4,6,8,9,11,13,15].sort(()=>Math.random()-.5);P=Array.from({length:10},()=>[-9,-9]);ACT.forEach((id,i)=>P[id]=[g[i],g[i]])}
+function newRound(){let r,c;do{r=rnd(N);c=rnd(N)}while(occ(r,c,-1)>=0);T=[r,c];
+ G.start=P.map(p=>p.slice());G.used=Array(10).fill(0);G.cnt=Array(10).fill(0);G.order=[];G.total=0;G.hist=[];G.done=false;sel=null;CB=false;dests=new Map();$('msg').textContent='';ui()}
+function slide(m,d,o){let [r,c]=P[m],n=0,passed=false,path=[];
+ for(let g=0;g<400;g++){let nr=r+D[d][0],nc=c+D[d][1];
+  if(!inb(nr,nc)||vd(nr,nc)){if(o.wrap){const[dr,dc]=D[d];if(dr)nr=dr<0?N-1:0;if(dc)nc=dc<0?N-1:0;if(vd(nr,nc)){nr+=dr;nc+=dc}}else break}
+  else if(wall(r,c,d)){if(o.pass&&!passed)passed=true;else break}
+  if(occ(nr,nc,m)>=0)break;r=nr;c=nc;n++;path.push([r,c]);if(r==P[m][0]&&c==P[m][1])break}
+ return{r,c,n,passed,path}}
+function skewOK(r,c,dr,dc){const r2=r+dr,c2=c+dc;if(!inb(r2,c2)||occ(r2,c2,-1)>=0)return false;
+ const a=Math.min(r,r2),b=Math.min(c,c2);return(V[r][b]+V[r2][b]+H[a][c]+H[a][c2])<2}
+const avail=m=>G.used[m]?[]:m==0?ACT.filter(i=>i!=0&&!G.team.includes(i)):[m];
+function moves(m,pm){const out=new Map(),[sr,sc]=P[m];
+ const add=(r,c,pw,d,sw,path)=>{const k=r*N+c;if(!out.has(k)&&!(r==sr&&c==sc))out.set(k,{r,c,pw,d,sw,path})};
+ if(pm==null)for(let d=0;d<4;d++){const s=slide(m,d,{});if(m==9){for(let i=1;i<=s.n;i++)add(sr+i*D[d][0],sc+i*D[d][1],null,d,undefined,s.path.slice(0,i))}else if(s.n)add(s.r,s.c,null,d,undefined,s.path)}
+ const pws=pm==null?[]:[pm];
+ for(const p of pws){
+  if(p==1)D.forEach(([dr,dc],d)=>{const r=sr+3*dr,c=sc+3*dc;if(inb(r,c)&&occ(r,c,m)<0)add(r,c,p,d)});
+  if(p==2)for(let d=0;d<4;d++){const s=slide(m,d,{pass:true});if(s.passed&&s.n)add(s.r,s.c,p,d,undefined,s.path)}
+  if(p==3)B.forEach(b=>{if(occ(b[0],b[1],m)<0)add(b[0],b[1],p)});
+  if(p==4)for(let d=0;d<4;d++){const s=slide(m,d,{});if(s.n>=2)add(sr+(s.n-1)*D[d][0],sc+(s.n-1)*D[d][1],p,d,undefined,s.path.slice(0,s.n-1))}
+  if(p==5)for(let d=0;d<4;d++){const r=sr+D[d][0],c=sc+D[d][1];if(inb(r,c)&&!wall(sr,sc,d)&&occ(r,c,m)<0)add(r,c,p,d)}
+  if(p==6)for(const dr of[-1,1])for(const dc of[-1,1])if(skewOK(sr,sc,dr,dc))add(sr+dr,sc+dc,p);
+  if(p==7)for(let d=0;d<4;d++){const s=slide(m,d,{wrap:true});if(s.n)add(s.r,s.c,p,d,undefined,s.path)}
+  if(p==8)for(let i=0;i<10;i++)if(i!=m&&ACT.includes(i))add(P[i][0],P[i][1],p,undefined,i);
+  if(p==9)for(let d=0;d<4;d++){const s=slide(m,d,{});for(let i=1;i<=s.n;i++)add(sr+i*D[d][0],sc+i*D[d][1],p,d,undefined,s.path.slice(0,i))}}
+ return out}
+function canMove(m){const o=G.order;return!G.done&&!G.team.includes(m)&&G.cnt[m]<(m==9?1:10)&&G.total<24&&(o.includes(m)?o[o.length-1]==m:o.length<3)}
+const snap=()=>JSON.stringify({P,u:G.used,c:G.cnt,o:G.order,t:G.total});
+function restore(s){const x=JSON.parse(s);P=x.P;G.used=x.u;G.cnt=x.c;G.order=x.o;G.total=x.t}
+let AN=null,BN=null,TM,TT,CB=false,ACT=[0,1,2,3,4,5,6,7],RM=[];function advance(){clearTimeout(TM);if(!G.done||G.team.length>=6)return;const t=G.lastMsg;G.round++;G.fails=0;newRound();$('msg').textContent=t}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(TT);TT=setTimeout(()=>e.style.opacity=0,3000)}
+function why(m){if(G.team.includes(m))return NM[m]+' 已入隊，不能再移動';if(m==9&&G.cnt[m]>=1)return NM[m]+' 每回合只能移動一次，本回合已經動過了';if(G.cnt[m]>=10)return NM[m]+' 本回合已走滿 10 步';if(G.total>=24)return '本回合總步數已用滿 24 步';
+ if(G.order.includes(m)&&G.order[G.order.length-1]!=m)return '你已經換去動別的米寶了，不能回頭再動 '+NM[m];if(G.order.length>=3)return '本回合已經動用 3 隻米寶了，不能再動 '+NM[m];return '目前不能移動這隻米寶'}
+function togglePower(){if(AN||G.done)return;if(sel===null){toast('請先選一隻米寶');return}
+ if(sel==9){toast('Nacho Fast 沒有額外能力：他的移動本身就是任意格數（每回合一次）');return}
+ if(!canMove(sel)){toast(why(sel));return}
+ if(G.used[sel]){toast(sel==0?'Carbon 本回合已經借用過能力了（每回合只能一次）':NM[sel]+' 本回合的能力已經用過了（每回合一次）');return}
+ if(sel==0){if(PM!=null){pick(0,null);return}if(!avail(0).length){toast('已經沒有可以借用的夥伴能力了（其他米寶都已入隊）');return}CB=!CB;ui();return}
+ pick(sel,PM==null?sel:null)}
+function chooseBorrow(m){if(!ACT.includes(m)){toast('本局沒有這隻米寶');return}if(m==0){toast('Carbon 不能借用自己的能力');return}if(G.team.includes(m)){toast(NM[m]+' 已入隊，Carbon 只能借用還沒入隊夥伴的能力');return}pick(0,m)}
+function swapTo(i){if(G.done||sel===null||PM!=8)return;if(!ACT.includes(i)){toast('本局沒有這隻米寶');return}if(i==sel){toast('不能和自己交換位置');return}const d=[...dests.values()].find(x=>x.sw===i);if(d)go(d);else toast('無法和這隻米寶交換')}
+function swapHTML(){return '<b>'+NM[sel]+'</b>：要和誰交換位置？按數字鍵（或點下面）選擇，再按 A 取消：<br>'+ORD.filter(i=>i!=sel&&ACT.includes(i)).map(i=>`<span class="chip" style="background:${CL[i]};color:${TC(i)}" onclick="swapTo(${i})">${NUM[i]}</span>`).join('')}
+function borrowHTML(){return 'Carbon 要借用誰的能力？按數字鍵（或點下面）選擇，再按 A 取消：<br>'+ORD.filter(i=>i!=0&&ACT.includes(i)).map(i=>`<span class="chip" style="background:${CL[i]};color:${TC(i)};opacity:${G.team.includes(i)?.35:1}" onclick="chooseBorrow(${i})">${NUM[i]}</span>`).join('')}
+function chipPick(i){if(AN)return;if(!G.done&&!G.team.includes(i))pick(i)}
+function pick(m,pm=null){if(AN)return;if(!ACT.includes(m)){toast('本局沒有這隻米寶（已被 Sidekicks 擴充米寶取代）');return}sel=m;PM=pm;CUR=null;CB=false;$('msg').textContent='';const ok=canMove(m);if(!ok&&!G.done)toast(why(m));dests=ok?moves(m,pm):new Map();ui()}
+function animPos(now){const t=now-AN.t0;for(const g of AN.segs){if(t<g.t+g.dur){const f=(t-g.t)/g.dur;if(g.snap)return f<.5?g.a:g.b;return[g.a[0]+(g.b[0]-g.a[0])*f,g.a[1]+(g.b[1]-g.a[1])*f]}}return AN.segs[AN.segs.length-1].b}
+function tick(now){if(!AN)return;if(now-AN.t0>=AN.tot){const a=AN;AN=null;BN={m:a.m,t0:now};a.done();bounceLoop();return}draw();requestAnimationFrame(tick)}
+function bounceLoop(){if(BN&&performance.now()-BN.t0<170){draw();requestAnimationFrame(bounceLoop)}else{BN=null;draw()}}
+function animMove(m,path,done){const pts=[P[m].slice(),...path],segs=[];let tot=0;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dist=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]),dur=dist<=3?45*dist:70;segs.push({a,b,dur,snap:dist>3,t:tot});tot+=dur}
+ AN={m,segs,tot,t0:performance.now(),done};requestAnimationFrame(tick)}
+function go(d){if(AN||G.done)return;const m=sel;dests=new Map();CUR=null;animMove(m,d.path&&d.path.length?d.path:[[d.r,d.c]],()=>commit(d))}
+function commit(d){const m=sel;G.hist.push(snap());if(d.sw!==undefined)P[d.sw]=P[m].slice();P[m]=[d.r,d.c];G.cnt[m]++;G.total++;if(d.pw!==null)G.used[m]=1;if(!G.order.includes(m))G.order.push(m);
+ if(P[m][0]==T[0]&&P[m][1]==T[1]){G.done=true;G.team.push(m);G.all+=G.total;
+  $('msg').textContent=G.team.length>=6?`🏆 勝利！6 隻米寶全數入隊，累計 ${G.all} 步。`:`🎉 ${NM[m]} 抵達現場！本回合用了 ${G.total} 步。`;sel=null;dests=new Map();G.lastMsg=$('msg').textContent;if(G.team.length<6)advance();else showWin()}
+ else pick(m);ui()}
+function ui(){const o=G.order;
+ $('info').innerHTML=`第 ${G.round} 回合｜目標：<b>${L[T[1]]}${L[T[0]]}</b>（欄${L[T[1]]}・列${L[T[0]]}）<br>本回合步數 ${G.total}/24｜動用米寶 ${o.length}/3｜累計 ${G.all} 步`;
+ $('team').innerHTML=(()=>{const chip=i=>{const dn=G.team.includes(i);return `<span class="chip ${dn?'on':''}" ${dn?'style="cursor:default;':`onclick="chipPick(${i})" style="`}background:${CL[i]};color:${TC(i)};${i===sel?'box-shadow:0 0 0 3px #f2d12d;':''}">${NUM[i]}${dn?'✓':''}</span>`};
+ const ids=ORD.filter(i=>ACT.includes(i)),fr=ids.filter(i=>!G.team.includes(i)),dn=ids.filter(i=>G.team.includes(i));
+ return `<div>可使用（${fr.length}）</div>${fr.map(chip).join('')||'—'}<div style="margin-top:6px">已入隊 ${dn.length}/6</div>${dn.map(chip).join('')||'—'}`})();
+ $('sel').innerHTML=CB?borrowHTML():PM==8?swapHTML():sel===null?'按數字鍵（1–9、0）（或點選米寶）選人，按 A 發動能力（Carbon 按 A 後再按數字鍵選要借用誰的能力），方向鍵移動（傳送／斜走能力：方向鍵移動紅圈、Enter 確認），B 復原，R 重置本回合，N 重新開始。':`<b>${NM[sel]}</b>（已走 ${G.cnt[sel]}/10 步）<br>能力：${PD[sel]}<br>${PM==null?'模式：一般滑行（藍點）':'模式：能力〔'+NM[PM]+'〕（橘色菱形）'}｜${G.used[sel]?'本回合能力已用過':'能力可用'}${canMove(sel)?'':'｜此米寶目前不可移動'}`;
+ $('next').style.display=G.done&&G.team.length<6?'':'none';$('undo').disabled=!G.hist.length||G.done;$('pw').disabled=sel===null||G.done;$('pw').textContent=CB?'選擇要借用的能力…':PM==null?'發動能力（A）':'能力：'+NM[PM]+'（再按切換）';draw()}
+function draw(){const FR=$('map').value=='1'?'#024e2b':'#000';ctx.fillStyle=FR;ctx.fillRect(0,0,W+4,W+4);const cs=getComputedStyle(document.documentElement).getPropertyValue('--fg');
+ ctx.font='13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f2d12d';
+ for(let i=0;i<N;i++){ctx.fillText(L[i],MG+i*CS+CS/2,MG/2);ctx.fillText(L[i],MG/2,MG+i*CS+CS/2)}
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){ctx.fillStyle=vd(r,c)?FR:(r+c)%2?'#c4c4c4':'#b6b6b6';ctx.fillRect(MG+c*CS,MG+r*CS,CS,CS)}
+ const X=c=>MG+c*CS+CS/2,Y=r=>MG+r*CS+CS/2;
+ B.forEach(b=>{ctx.fillStyle='#3b7be0';ctx.beginPath();ctx.arc(X(b[1]),Y(b[0]),9,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(b[1]),Y(b[0]),3,0,7);ctx.fill()});
+ [15,10,5].forEach((rad,i)=>{ctx.fillStyle=i%2?'#fff':'#d62828';ctx.beginPath();ctx.arc(X(T[1]),Y(T[0]),rad,0,7);ctx.fill()});
+ ctx.strokeStyle='#111';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(H[r][c]){ctx.moveTo(MG+c*CS,MG+(r+1)*CS);ctx.lineTo(MG+(c+1)*CS,MG+(r+1)*CS)}
+  if(V[r][c]){ctx.moveTo(MG+(c+1)*CS,MG+r*CS);ctx.lineTo(MG+(c+1)*CS,MG+(r+1)*CS)}}
+ ctx.stroke();ctx.strokeStyle=FR;ctx.lineWidth=3;ctx.strokeRect(MG,MG,N*CS,N*CS);
+ ctx.setLineDash([4,3]);ctx.lineWidth=2;ctx.strokeStyle='#555';G.cnt.forEach((n,m)=>{if(n){ctx.beginPath();ctx.arc(X(G.start[m][1]),Y(G.start[m][0]),12,0,7);ctx.stroke()}});ctx.setLineDash([]);
+ P.forEach((p,m)=>{if(!ACT.includes(m))return;let pr=p,rad=13;const now=performance.now();if(AN&&AN.m===m)pr=animPos(now);else if(BN&&BN.m===m){const t=(now-BN.t0)/160;if(t<1)rad=13*(1+.3*Math.sin(Math.PI*t))}const x=X(pr[1]),y=Y(pr[0]);ctx.fillStyle=CL[m];ctx.strokeStyle=m==sel?'#ff0':'#000';ctx.lineWidth=m==sel?4:2;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=TC(m);ctx.font='bold 14px sans-serif';ctx.fillText(NUM[m]+(G.team.includes(m)?'✓':''),x,y+1)});
+ dests.forEach((d,k)=>{const x=X(d.c),y=Y(d.r);if(k===CUR){ctx.strokeStyle='#e00';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.stroke()}if(d.pw===null){ctx.fillStyle='rgba(30,100,255,.75)';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill()}
+  else{ctx.fillStyle='rgba(255,140,0,.9)';ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+9,y);ctx.lineTo(x,y+9);ctx.lineTo(x-9,y);ctx.fill()}})}
+cv.onclick=e=>{if(AN)return;const b=cv.getBoundingClientRect(),k=cv.width/b.width,c=Math.floor(((e.clientX-b.left)*k-MG)/CS),r=Math.floor(((e.clientY-b.top)*k-MG)/CS);
+ if(!inb(r,c))return;const d=dests.get(r*N+c);if(sel!==null&&d&&!G.done)return go(d);
+ const m=occ(r,c,-1);if(m>=0&&m<10&&!G.done)pick(m);};
+$('pw').onclick=togglePower;
+$('undo').onclick=()=>{if(AN)return;if(G.hist.length){restore(G.hist.pop());sel=null;dests=new Map();ui()}};
+$('reset').onclick=()=>{if(AN)return;if(G.done)return;P=G.start.map(p=>p.slice());G.used=Array(10).fill(0);G.cnt=Array(10).fill(0);G.order=[];G.total=0;G.hist=[];sel=null;dests=new Map();ui()};
+$('next').onclick=advance;
+$('newmap').onclick=genMap;$('map').onchange=genMap;$('sk').onchange=genMap;
+function keyOf(e){let c=e.code;if(c&&c!='Unidentified')return c;const k=e.key,kc=e.keyCode;
+ if(k&&k.length==1){if(/[a-z]/i.test(k))return 'Key'+k.toUpperCase();if(/[0-9]/.test(k))return 'Digit'+k}
+ if(kc>=65&&kc<=90)return 'Key'+String.fromCharCode(kc);if(kc>=48&&kc<=57)return 'Digit'+String.fromCharCode(kc);
+ if(kc==13)return 'Enter';if(kc==32)return 'Space';if(kc>=37&&kc<=40)return ['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'][kc-37];return ''}
+function handleKey(e,c){
+ if(AN){if(c.startsWith('Arrow'))e.preventDefault();return}
+ if($('win').style.display=='flex'){if(!e.repeat&&(c=='Enter'||c=='NumpadEnter'||c=='Space')){e.preventDefault();$('again').click()}return}
+ if(e.repeat&&!c.startsWith('Arrow'))return;
+ const dg=c.match(/^(?:Digit|Numpad)([0-9])$/);
+ if(dg){const m=NUM.indexOf(+dg[1]);if(CB)chooseBorrow(m);else if(PM==8&&sel!==null&&!G.done)swapTo(m);else if(!G.done)pick(m);return}
+ if(c=='KeyA'){togglePower();return}
+ if(c=='KeyZ'||c=='KeyB'){$('undo').click();return}if(c=='KeyR'){$('reset').click();return}if(c=='KeyN'){genMap();return}
+ if(c=='Escape'){sel=null;CB=false;PM=null;CUR=null;dests=new Map();ui();return}
+ const ad={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3}[c];
+ if(ad!==undefined){e.preventDefault();if(G.done)return;if(sel===null){toast('請先選一隻米寶');return}const arr=[...dests.entries()];
+  if((PM==null&&sel!=9)||[1,2,4,5,7].includes(PM)){const f=arr.find(([,d])=>d.d===ad);if(f)go(f[1]);else if(canMove(sel))toast('這個方向沒辦法移動（被牆、米寶或規則擋住）');return}
+  const ref=CUR!=null?dests.get(CUR):{r:P[sel][0],c:P[sel][1]};let best=null,bs=1e9;
+  for(const[k2,d]of arr){if(k2===CUR)continue;const dr=d.r-ref.r,dc=d.c-ref.c,dot=dr*D[ad][0]+dc*D[ad][1];if(dot<=0)continue;const sc=dot+1.5*(Math.abs(dr*D[ad][1])+Math.abs(dc*D[ad][0]));if(sc<bs){bs=sc;best=k2}}
+  if(best!==null){CUR=best;draw()}return}
+ if(c=='Enter'||c=='NumpadEnter'||c=='Space'){e.preventDefault();if(CUR!=null&&dests.has(CUR))go(dests.get(CUR))}}
+let DN=false;
+window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=keyOf(e);if(!c){DN=true;return}DN=false;handleKey(e,c)},true);
+window.addEventListener('keyup',e=>{if(!DN)return;DN=false;if(e.ctrlKey||e.metaKey||e.altKey)return;const c=keyOf(e);if(c)handleKey(e,c)},true);
+function showWin(){const a=G.all/G.round,r=a<=3?'神速探員！':a<=5?'超穩的英雄團隊！':'任務完成！';
+ $('wtxt').innerHTML=`<p>6 隻突變米寶全數入隊</p><p><b>${G.round}</b> 回合・累計 <b>${G.all}</b> 步</p><p>平均每回合 ${a.toFixed(1)} 步</p><p>${r}</p>`;$('win').style.display='flex';
+ for(let i=0;i<90;i++){const e=document.createElement('i');e.className='cf';e.style.cssText=`left:${Math.random()*100}vw;background:${CL[i%8]};animation-duration:${2+Math.random()*2.5}s;animation-delay:${Math.random()*.8}s;border-radius:${i%3?'0':'50%'}`;document.body.appendChild(e);setTimeout(()=>e.remove(),5500)}}
+$('again').onclick=()=>{$('win').style.display='none';genMap()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.blur()});document.addEventListener('change',e=>e.target.blur());
+genMap();
+</script></body></html>
