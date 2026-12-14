@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ricochet Robots 彈跳機器人</title>
+<title>碰撞機器人</title>
 <style>
 :root{--bg:#1d2330;--pn:#2a3244;--tx:#e8ecf4;--ac:#4aa3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC",sans-serif;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:14px}
@@ -21,7 +21,7 @@ small{opacity:.75;line-height:1.5;display:block}
 <div id="bw" style="position:relative;align-self:flex-start"><svg id="bd" viewBox="0 0 640 640"></svg>
 <div id="ov" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;border-radius:6px"><div class="p" style="text-align:center;padding:22px 28px;box-shadow:0 6px 24px #0008"><div class="big" id="wt"></div><p>按 <b>Enter</b> 或 <b>空白鍵</b> 進入下一題</p><button id="go">下一題</button></div></div></div>
 <div id="side">
-<div class="p"><h1>Ricochet Robots</h1>
+<div class="p"><h1>碰撞機器人</h1>
 <label>版本 <select id="mode"><option value="m">反射鏡版（原廠 D 組）</option><option value="o">原版（A–C 組）</option></select></label>
 <label><input type="checkbox" id="ss"> 顯示解題器的最短解法</label>
 <div class="row"><button id="nt">下一題</button><button id="nb">換棋盤</button><button id="rs">重設</button><button id="un">復原</button></div></div>
