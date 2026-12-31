@@ -25,6 +25,10 @@ h1{font:900 clamp(27px,4vw,46px)/1.15 Big,sans-serif;color:#fff;text-shadow:0 0 
 .scr{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;outline:2px solid var(--c);box-shadow:0 0 50px -6px var(--c);transition:outline-color .3s,box-shadow .3s}
 .scr canvas,.scr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .scr canvas{image-rendering:pixelated}
+.scr:fullscreen{width:100%;height:100%;aspect-ratio:auto;outline:0;box-shadow:none;background:#000}
+.scr:fullscreen canvas,.scr:fullscreen p{display:none}
+html.fs .scr{position:static!important;overflow:visible;box-shadow:none;outline:0}
+html.fs .scr canvas,html.fs #fx{display:none}
 .scr:not(.play)::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0000 45%,#000b 60%) 0 0/8px 8px}
 .scr p{position:absolute;inset:auto 0 0;z-index:1;padding:26px 18px 14px;font:900 20px/1.3 Big,sans-serif;background:linear-gradient(#0000,#000d)}
 .play canvas,.play p{display:none}
@@ -92,7 +96,7 @@ footer{color:var(--dim);font-size:14px;padding-bottom:48px!important}footer p{ma
 <main class="w">
 <div class="club">
 <div class="wall" id="wall" style="--c: #2dff7a;"><div class="scr" id="scr"><canvas id="led" width="112" height="63" aria-hidden="true"></canvas><p id="hint">點一台，直播就在這裡播放</p></div>
-<div class="info"><div class="t"><span id="wc">10 花蓮</span><span id="wk">10:18</span></div><span id="ws">19:00 開播</span><h2 id="wn" class="">ELL&amp;s</h2><span id="wx">第一組登場</span><span class="ev" id="we">太平洋觀光節</span><div class="act"><a id="wg" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=nKZtpu-kq9U">到 YouTube 看</a><button id="off" hidden="">關掉直播</button></div></div></div>
+<div class="info"><div class="t"><span id="wc">10 花蓮</span><span id="wk">10:18</span></div><span id="ws">19:00 開播</span><h2 id="wn" class="">ELL&amp;s</h2><span id="wx">第一組登場</span><span class="ev" id="we">太平洋觀光節</span><div class="act"><a id="wg" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=nKZtpu-kq9U">到 YouTube 看</a><button id="fsb" hidden="">全螢幕</button><button id="off" hidden="">關掉直播</button></div></div></div>
 <section aria-label="選台">
 <div class="bar" id="bar" role="group" aria-label="選擇時間"><button data-m="" class="on" aria-pressed="true">現在</button><button data-m="0" aria-pressed="false">18:00</button><button data-m="60" aria-pressed="false">19:00</button><button data-m="120" aria-pressed="false">20:00</button><button data-m="180" aria-pressed="false">21:00</button><button data-m="240" aria-pressed="false">22:00</button><button data-m="300" aria-pressed="false">23:00</button><button data-m="360" aria-pressed="false">00:00</button></div>
 <div class="floor" id="floor"><a class="tile soon" data-c="0" style="--k:#ff2e93" href="https://www.youtube.com/watch?v=CxXm4gmvFmE" target="_blank" rel="noopener" aria-label="1 台 台北，八三夭，19:00 開播，播放直播"><span class="a"><span>1 台北</span><small>19:00 開播</small></span><strong class="">八三夭</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="1" style="--k:#ff6a1f" href="https://www.youtube.com/watch?v=TpoWVegk_-Q" target="_blank" rel="noopener" aria-label="2 台 新北，江美琪，19:00 開播，播放直播"><span class="a"><span>2 新北</span><small>19:00 開播</small></span><strong class="">江美琪</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="2" style="--k:#ffe500" href="https://www.youtube.com/watch?v=zPhqwstPvJU" target="_blank" rel="noopener" aria-label="3 台 桃園，高爾宣 OSN，19:00 開播，播放直播"><span class="a"><span>3 桃園</span><small>19:00 開播</small></span><strong class="">高爾宣 OSN</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="3" style="--k:#2dff7a" href="https://www.youtube.com/watch?v=0ha4RoP9cfY" target="_blank" rel="noopener" aria-label="4 台 新竹，香蕉哥哥，19:00 開播，播放直播"><span class="a"><span>4 新竹</span><small>19:00 開播</small></span><strong class="">香蕉哥哥</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="4" style="--k:#b57bff" href="https://www.youtube.com/watch?v=ARreFcj_WFk" target="_blank" rel="noopener" aria-label="5 台 台中水湳，理想混蛋，19:00 開播，播放直播"><span class="a"><span>5 台中水湳</span><small>19:00 開播</small></span><strong class="">理想混蛋</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="5" style="--k:#00d9ff" href="https://www.youtube.com/watch?v=reytmFj6WWA" target="_blank" rel="noopener" aria-label="6 台 台中麗寶，F.F.O，21:00 開播，播放直播"><span class="a"><span>6 台中麗寶</span><small>21:00 開播</small></span><strong class="">F.F.O</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="6" style="--k:#ff2e93" href="https://www.youtube.com/watch?v=K40ILwr9-yk" target="_blank" rel="noopener" aria-label="7 台 嘉義，Angie安吉，18:00 開播，播放直播"><span class="a"><span>7 嘉義</span><small>18:00 開播</small></span><strong class="">Angie安吉</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="7" style="--k:#ff6a1f" href="https://www.youtube.com/watch?v=sKKEEsO1cRU" target="_blank" rel="noopener" aria-label="8 台 台南，illu5ion幻影舞團，18:00 開播，播放直播"><span class="a"><span>8 台南</span><small>18:00 開播</small></span><strong class="l">illu5ion幻影舞團</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="8" style="--k:#ffe500" href="https://www.youtube.com/watch?v=QpAJGpK2OU0" target="_blank" rel="noopener" aria-label="9 台 高雄，OPEN家族，18:55 開播，播放直播"><span class="a"><span>9 高雄</span><small>18:55 開播</small></span><strong class="">OPEN家族</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="9" style="--k:#2dff7a" href="https://www.youtube.com/watch?v=nKZtpu-kq9U" target="_blank" rel="noopener" aria-label="10 台 花蓮，ELL&amp;s，19:00 開播，播放直播"><span class="a"><span>10 花蓮</span><small>19:00 開播</small></span><strong class="">ELL&amp;s</strong><span class="n">第一組登場</span></a><a class="tile soon" data-c="10" style="--k:#b57bff" href="https://www.youtube.com/watch?v=tE_Ggfhwon0" target="_blank" rel="noopener" aria-label="11 台 台東，徐佳瑩，17:30 開播，播放直播"><span class="a"><span>11 台東</span><small>17:30 開播</small></span><strong class="">徐佳瑩</strong><span class="n">約 18:00 登場</span></a><a class="tile soon" data-c="11" style="--k:#00d9ff" href="https://www.youtube.com/channel/UCJkkk_rzYQ_iKbzVP8y4kbQ/streams" target="_blank" rel="noopener" aria-label="12 台 雲林，蕭秉治，19:00 開播，開啟 YouTube"><span class="a"><span>12 雲林</span><small>19:00 開播</small></span><strong class="">蕭秉治</strong><span class="n">約 20:00 登場</span></a></div>
@@ -157,7 +161,7 @@ function wall(){
  set($('wc'),`${cur+1} ${d[0]}`);
  set($('ws'),s.k==='live'?(pick===null?'現在推估':`${hm(pick)} 推估`):s.k==='soon'?s.lab:'');
  set($('wn'),s.name);$('wn').className=wid(s.name)>7?'long':'';set($('wx'),s.next);set($('we'),d[1]);
- $('wg').href=url(cur);set($('wg'),'到 YouTube 看');$('off').hidden=!on;
+ $('wg').href=url(cur);set($('wg'),'到 YouTube 看');$('off').hidden=!on;$('fsb').hidden=!on;
  set($('hint'),EMB?'點一台，直播就在這裡播放':'點一台，前往 YouTube 看直播');
  tiles.forEach((t,c)=>t.classList.toggle('cur',on&&c===cur));
 }
@@ -194,6 +198,10 @@ document.addEventListener('click',e=>{
  if(e.metaKey||e.ctrlKey||e.shiftKey)return;
  e.preventDefault();play(+c);if(a.closest('table'))scrollTo({top:0,behavior:still?'auto':'smooth'})});
 $('off').onclick=()=>{stop();tiles[cur].focus({preventScroll:true})};
+// 全螢幕改由外層容器進入，避免 iframe 在 sticky 容器內全螢幕變黑畫面
+$('fsb').onclick=()=>{const el=$('scr');(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)};
+const fsSync=()=>document.documentElement.classList.toggle('fs',!!(document.fullscreenElement||document.webkitFullscreenElement));
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 $('bar').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.m===''?null:+b.dataset.m;draw()}};
 let buf='',bt;
 addEventListener('keydown',e=>{
