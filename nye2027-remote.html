@@ -90,6 +90,13 @@ footer{color:var(--dim);font-size:14px;padding-bottom:48px!important}footer p{ma
  .tile{min-height:116px;padding:9px 10px}.tile strong{font-size:25px}.tile strong.m{font-size:20px}.tile strong.l{font-size:17px}.tile .n{font-size:13px}
  .plan{margin-top:36px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 網頁全螢幕 */
+#xfs{display:none}
+html.max,html.max body{overflow:hidden}
+html.max .wall{position:static!important}
+html.max .scr{position:fixed!important;inset:0;z-index:999;width:auto;height:auto!important;aspect-ratio:auto!important;margin:0!important;outline:0;box-shadow:none;transition:none}
+html.max .scr canvas,html.max .scr p,html.max #fx{display:none}
+html.max #xfs{display:block;position:fixed;z-index:1000;top:calc(env(safe-area-inset-top,0px) + 56px);right:12px;padding:10px 14px;border:1px solid #fff8;border-radius:8px;background:#000a;color:#fff;font:14px system-ui,sans-serif}
 </style></head><body class="party">
 <canvas id="fx" aria-hidden="true" width="1920" height="911" style="opacity: 1;"></canvas>
 <header class="w"><h1>2027跨年直播遙控器</h1><div class="cd"><span id="cl">距離 2027 還有</span><b id="cd">13:41:36</b></div></header>
@@ -136,7 +143,7 @@ const mins=()=>Math.floor((Date.now()-T0)/6e4);
 let pick=null,cur=0,party=true,on=false;
 // 只有放在網址上、且不是被別的網頁包住時才能站內播放；直接開檔案會被 YouTube 擋（錯誤 153），改成開 YouTube
 const EMB=/^https?:$/.test(location.protocol)&&self===top;
-const emb=c=>'https://www.youtube.com/embed/'+D[c][4]+'?autoplay=1&playsinline=1&rel=0';
+const emb=c=>'https://www.youtube.com/embed/'+D[c][4]+'?autoplay=1&playsinline=1&rel=0&fs=0';
 try{const k=+localStorage.getItem('nye-ch3');if(D[k])cur=k;party=localStorage.getItem('nye-lt')!=='0'}catch(e){}
 const now=()=>pick??mins();
 // 這一台在第 m 分鐘的狀態
@@ -170,7 +177,7 @@ function play(c){
  beat(false);if(on&&c===cur)return;
  cur=c;on=true;try{localStorage.setItem('nye-ch3',c)}catch(e){}
  $('scr').querySelector('iframe')?.remove();
- const f=document.createElement('iframe');f.title=D[c][0]+' 跨年直播';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=emb(c);
+ const f=document.createElement('iframe');f.title=D[c][0]+' 跨年直播';f.allow='autoplay; encrypted-media; picture-in-picture';f.referrerPolicy='strict-origin-when-cross-origin';f.src=emb(c);
  $('scr').append(f);$('scr').classList.add('play');wall();
 }
 function draw(){
@@ -198,10 +205,11 @@ document.addEventListener('click',e=>{
  if(e.metaKey||e.ctrlKey||e.shiftKey)return;
  e.preventDefault();play(+c);if(a.closest('table'))scrollTo({top:0,behavior:still?'auto':'smooth'})});
 $('off').onclick=()=>{stop();tiles[cur].focus({preventScroll:true})};
-// 全螢幕改由外層容器進入，避免 iframe 在 sticky 容器內全螢幕變黑畫面
-$('fsb').onclick=()=>{const el=$('scr');(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)};
-const fsSync=()=>document.documentElement.classList.toggle('fs',!!(document.fullscreenElement||document.webkitFullscreenElement));
-document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+// 不用瀏覽器的全螢幕（部分平板會黑屏），改以 CSS 把播放器鋪滿視窗
+const xfs=document.createElement('button');xfs.id='xfs';xfs.type='button';xfs.textContent='✕ 退出全螢幕';document.body.append(xfs);
+const setMax=v=>document.documentElement.classList.toggle('max',v);
+$('fsb').onclick=()=>setMax(true);xfs.onclick=()=>setMax(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')setMax(false)});
 $('bar').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.m===''?null:+b.dataset.m;draw()}};
 let buf='',bt;
 addEventListener('keydown',e=>{
